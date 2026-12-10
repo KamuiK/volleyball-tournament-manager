@@ -1,8 +1,9 @@
 # Product brief
 
-Status: Approved MVP baseline
+Status: Approved MVP baseline; implementation in progress
 Approval date: 2026-11-05
-Phase: 1 — Requirements
+Last updated: 2026-12-10
+Phase: Phase 4 — Implementation support (WP-01, WP-02A, WP-02, WP-03 complete; WP-04 next)
 
 ## Purpose
 Provide a mobile-first web application for operating one current amateur mixed-volleyball tournament: teams, courts, match assignments, results, standings, and knockout progression.
@@ -18,7 +19,7 @@ Provide a mobile-first web application for operating one current amateur mixed-v
 - Mixed-team composition and skill eligibility are enforced outside the application.
 - Paper score sheets are collected and entered by one active operator/client after matches.
 - Court assignment is manual. Timed scheduling is excluded.
-- Rules source: Mixed_Volleyball_Regelblaetter_ueberarbeitet.pdf, supplemented by approved workshop decisions below and in the functional requirements.
+- Rules source: Mixed_Volleyball_Regelblaetter_ueberarbeitet.pdf, supplemented by approved workshop decisions (see 05-open-questions.md) and the functional requirements.
 
 ## UI/UX design foundation
 The MVP includes a lightweight, documentation-first UI/UX design foundation to keep organizer and public experiences consistent, minimal, clean, mobile-friendly, and accessible. It defines shared design tokens, reusable component patterns, screen specifications, and accessibility implementation rules.
@@ -34,10 +35,10 @@ The visual direction is minimal and content-first, with a clean Apple-like mobil
 - Spectators can use the public pages on phones without accounts.
 - Reset actions clearly identify and delete the intended data without requiring an archive.
 
-## Explicit non-goals
+## Explicit non-goals (MVP)
 - Timed scheduling, durations, rest optimization, automatic court allocation, or court queues.
 - Live rally scoring, court-side accounts, and multi-operator editing workflows.
-- Players, rosters, contacts, origins, skill-level fields, or statistics.
+- Players, rosters, contacts, origins, skill-level fields, or statistics. This includes MVP voting, which is a future consideration below.
 - Notifications, multiple active tournaments, seasons, historical browsing, or tournament selection.
 - German translations at launch, audit history, backup/restore, or export features.
 - Interrupted-match handling, bulk withdrawals, arbitrary tournament formats, or a general scoring-rule editor.
@@ -47,9 +48,34 @@ The visual direction is minimal and content-first, with a clean Apple-like mobil
 - A manually maintained public timetable; automatic scheduling is a separate uncommitted capability.
 - German localization.
 - Historical views for organizers and spectators. Underlying design must support historical tournaments, but no history interface or retained-new-event workflow is required now.
+- MVP player voting (see below).
+
+### Future feature: MVP player voting
+Intent: for each match, visitors can vote for the match's most valuable player (MVP). At the end of the tournament, the player with the most votes across all matches receives the tournament MVP title.
+
+Status: Idea only. It is not approved, not in the backlog, and not part of any work package. Adding it requires an explicit scope review.
+
+Known conflicts with the approved baseline:
+- It needs player names, which conflicts with D-13 (team names only) and the "no players/rosters" non-goal.
+- It needs public write access, which conflicts with NFR-05 (public pages are read-only, without login).
+- Per-match voting needs match-level eligibility (voting window, completed matches only), which the current design does not define.
+
+Design guardrails now, at no MVP cost:
+- Keep match identity independent of court, order, or time (already required).
+- Keep the tournament-level data model open to adding players later, without any player fields in the MVP.
+- Do not build voting tables, endpoints, or UI until the feature is approved.
+
+Open questions for the future scope review:
+1. Who can vote (anyone, team members only, or players with a code)?
+2. How is vote abuse limited without accounts (one vote per device, per-match codes, or organizer-distributed tokens)?
+3. Who can be voted for (rosters per team, or both teams' players per match)?
+4. When does voting open and close (after result entry, or only until stage lock)?
+5. Is the leaderboard public during the tournament or revealed at the end?
+6. How are tied vote totals resolved?
+7. Is the winner announced in the app, and does the title persist after a reset?
 
 ## Prioritized backlog
-All items below are Must have; ordering is a product sequence, not approved implementation work packages.
+All items below are Must have; ordering is a product sequence, tracked as work packages in 10-sprint-plan.md.
 1. Authorized organizer access, team/court setup, group allocation, and setup validation.
 2. Group pairings and stable round-robin display order.
 3. Court assignment, conflict prevention, and public upcoming games.
@@ -70,5 +96,5 @@ All items below are Must have; ordering is a product sequence, not approved impl
 - Only group ranks and explicitly determined knockout placements are required; no full ranking of all eliminated teams.
 - Reset discards an attempt and is not historical archiving.
 
-## Next phase
-Architecture may begin after requirements consolidation. Do not implement before architecture/planning and explicit approval of a work package.
+## Next steps
+Implementation follows docs/10-sprint-plan.md and the current handoff in docs/next-work-package.md. WP-04 (tournament setup) is next and requires explicit approval before implementation. Each later work package also requires separate approval.
