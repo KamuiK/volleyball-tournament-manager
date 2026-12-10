@@ -1,0 +1,11 @@
+{
+  "title": "Volleyball tournament",
+  "description": "Prepares an imported project for live preview and deployment, helping developers verify setup and preview builds before release.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
