@@ -3,13 +3,14 @@ import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { neon, neonConfig } from "@neondatabase/serverless";
 import { describe, expect, it } from "vitest";
+import { isConfirmedDevelopmentNeonTarget } from "@/tests/support/development-neon-target.mjs";
 
 const migrationPath = resolve(
   process.cwd(),
   "drizzle/0000_confused_marvel_boy.sql"
 );
 const databaseUrl = process.env.DATABASE_URL;
-const confirmedDevelopmentDatabase = process.env.WP04_CONFIRMED_DEVELOPMENT_DATABASE === "1";
+const confirmedDevelopmentDatabase = isConfirmedDevelopmentNeonTarget(process.env);
 
 describe("initial database migration", () => {
   it("defines the tournament model and required integrity indexes", async () => {
