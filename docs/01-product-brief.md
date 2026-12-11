@@ -2,8 +2,8 @@
 
 Status: Approved MVP baseline; implementation in progress
 Approval date: 2026-11-05
-Last updated: 2026-12-10
-Phase: Phase 4 — Implementation support (WP-01, WP-02A, WP-02, WP-03 complete; WP-04 next)
+Last updated: 2026-12-11
+Phase: Phase 4 — Implementation support (WP-01, WP-02A, WP-02, WP-03 complete; WP-04 in progress, UI-A checkpointed)
 
 ## Purpose
 Provide a mobile-first web application for operating one current amateur mixed-volleyball tournament: teams, courts, match assignments, results, standings, and knockout progression.
@@ -25,6 +25,8 @@ Provide a mobile-first web application for operating one current amateur mixed-v
 The MVP includes a lightweight, documentation-first UI/UX design foundation to keep organizer and public experiences consistent, minimal, clean, mobile-friendly, and accessible. It defines shared design tokens, reusable component patterns, screen specifications, and accessibility implementation rules.
 
 The visual direction is minimal and content-first, with a clean Apple-like mobile-web feel rather than a copied Apple interface. The app uses the system font stack and a consistent, minimal icon style. Visual styling is token-based so the color palette can be adjusted later without redesigning individual screens. The MVP ships one clean light theme; dark mode, German localization, and a comprehensive design system remain out of scope.
+
+The approved Figma Make designs for the setup and group-matches screens are recorded in docs/12-ui-design-spec.md (approved 2026-12-11). That document defines the concrete tokens, sizes, components, and screen layouts, and governs where it differs from earlier visual decisions. It never changes business rules.
 
 ## Success criteria
 - The organizer can prepare teams, groups, and courts, then explicitly start play.
@@ -97,4 +99,4 @@ All items below are Must have; ordering is a product sequence, tracked as work p
 - Reset discards an attempt and is not historical archiving.
 
 ## Next steps
-Implementation follows docs/10-sprint-plan.md and the current handoff in docs/next-work-package.md. WP-04 (tournament setup) is next and requires explicit approval before implementation. Each later work package also requires separate approval.
+Implementation follows docs/10-sprint-plan.md. WP-04 (tournament setup) is in progress and is not complete until its outstanding verification is reviewed. Each later work package requires separate approval before implementation.

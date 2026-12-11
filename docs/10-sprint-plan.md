@@ -9,6 +9,8 @@
 - WP-02A is complete as of 6 November 2026.
 - WP-02 is complete as of 6 November 2026.
 - WP-03 is complete as of 10 November 2026.
+- WP-04 is in progress as of 11 December 2026: checkpoint commit 4427cba (10 November 2026) and WP-04-UI-A checkpoint b1ff6a2 (11 November 2026) are on main. WP-04 is not complete; see the WP-04 progress record.
+- The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents.
 - Each subsequent work package requires explicit approval before implementation.
 - Stay on the Free plan for now; reassess only if usage limits interfere.
 - Every handover prompt must begin with a descriptive project, phase, topic, or work-package header.
@@ -29,7 +31,7 @@ The earlier estimate of 25–40 hours was inconsistent with the package breakdow
 | 4 — Hardening and launch | 27 November–3 December 2026 | WP-12 and fixes/rehearsal | 8–14 hours | Production readiness |
 | Total | Dates subject to actual velocity | WP-01–WP-12, including WP-02A | 52–83 hours | Tournament-ready MVP |
 
-Sprint 3 is the highest-load milestone and may need more than one calendar week. Reserve contingency before the tournament; no tournament date has been supplied.
+Sprint 3 is the highest-load milestone and may need more than one calendar week. Reserve contingency before the tournament; no tournament date has been supplied. The initial target dates above have passed and are not updated; Sprint 1 is still open because WP-04 is not complete.
 
 ## Sprint 1 — Foundation and tournament setup
 
@@ -112,7 +114,7 @@ Goal: Verify tournament-day readiness and deploy production.
 
 - All four reset types work with authorization and destructive confirmation.
 - Critical E2E flows and business-rule tests pass.
-- Mobile usability, 200% text zoom, labels, contrast, and touch targets are checked.
+- Mobile usability, 200% text zoom, labels, contrast, and touch targets are checked against `docs/12-ui-design-spec.md` where it differs from earlier values.
 - No verified WCAG conformance claim is made.
 - Agreed performance conditions are tested.
 - Save failures preserve input and do not report false success or permit repeated submissions.
@@ -129,7 +131,7 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-02A | UI/UX design foundation | S | WP-01 | Complete; 6 November 2026 |
 | WP-02 | Database schema and migrations | M | WP-01 | Complete; 6 November 2026 |
 | WP-03 | Organizer authentication and authorization | M | WP-02 | Complete; 10 November 2026 |
-| WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | Not started; approval required |
+| WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | In progress; UI-A checkpointed; not complete |
 | WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Not started; approval required |
 | WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | Not started; approval required |
 | WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started; approval required |
@@ -180,6 +182,16 @@ Completed on 10 November 2026. The completion record reflects implementation and
 - Limitations: automated coverage models `auth()` returning `null` at the authorization boundary, not actual JWT expiration; automated sign-out coverage verifies delegation to Auth.js, not browser-cookie deletion; automated E2E does not exercise external GitHub OAuth. Production deployment and production OAuth configuration remain out of scope.
 - Code review found no confirmed authorization bypass. No actual effort estimate or completion commit SHA is recorded.
 
+### WP-04 progress record
+
+In progress as of 11 December 2026. WP-04 is not complete.
+
+- Checkpoint commit 4427cba (10 November 2026): "feat: checkpoint WP-04 tournament setup pending verification".
+- WP-04-UI-A checkpoint b1ff6a2 (11 November 2026): isolated organizer setup state and feedback, committed after code review and reported passing quality gates.
+- Outstanding: preparation-state manual verification, which was deferred because the current development tournament has started; authenticated organizer E2E coverage; and three database-gated checks.
+- Design reference: the approved Figma Make designs for tournament setup and group matches are recorded in `docs/12-ui-design-spec.md`. Applying them to the existing setup implementation requires a separately approved work package.
+- Not recorded: actual effort, and a completion commit SHA.
+
 ## Rehearsal checklist
 
 - [ ] Create 12 teams, groups, and courts.
@@ -198,4 +210,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01, WP-02A, WP-02, and WP-03 are complete. WP-04 — Tournament setup: teams, groups, and courts — is next and requires separate explicit approval before implementation. See `docs/next-work-package.md` for the WP-04 handoff. No later work package is authorized by this status update.
+WP-01, WP-02A, WP-02, and WP-03 are complete. WP-04 — Tournament setup: teams, groups, and courts — is in progress with UI-A checkpointed; finish its outstanding verification and review before marking it complete. `docs/next-work-package.md` still describes the original WP-04 handoff and has not been updated. No later work package is authorized by this status update.

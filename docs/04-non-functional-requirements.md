@@ -1,6 +1,7 @@
 # Non-functional requirements
 
 Status: Approved MVP baseline | 2026-11-05
+Updated 2026-12-11: visual sizing and styling values are governed by docs/12-ui-design-spec.md (decision D-27). See the notes under NFR-01 and NFR-02.
 
 ## NFR-01 — Mobile-first behavior
 Core public and organizer tasks work at 320 CSS-pixel viewport width with no clipped controls or overlapping text. Wide standings/brackets may use a clearly contained horizontal-scroll region. Preserve usability at 200% text zoom. Use English for all interface, validation, confirmation, and accessibility text.
@@ -8,6 +9,8 @@ Core public and organizer tasks work at 320 CSS-pixel viewport width with no cli
 WP-02A establishes the mobile-first layout, spacing, typography, focus, and responsive-interaction rules. WP-04 through WP-11 apply those rules during implementation. WP-12 verifies the final implementation.
 
 The interface uses a minimal, clean, content-first visual direction with a token-based styling approach. The initial theme is light; the token structure must allow a future palette adjustment or dark theme without redesigning components. Do not implement theme switching or dark mode in the MVP.
+
+Update 2026-12-11: the concrete tokens, radii, type sizes, and responsive layouts are defined in docs/12-ui-design-spec.md, which governs where it differs from docs/11.
 
 ## NFR-02 — Practical accessibility baseline
 - Primary buttons and score-entry controls target at least 44×44 CSS pixels.
@@ -20,6 +23,8 @@ The interface uses a minimal, clean, content-first visual direction with a token
 Dedicated keyboard navigation and screen-reader/VoiceOver test passes are excluded. Basic accessible implementation remains expected. Do not claim verified WCAG 2.2 AA conformance.
 
 WP-02A establishes the practical accessibility implementation rules, including labels, table headers, error text, focus behavior, touch-target guidance, contrast expectations, and destructive-action confirmation patterns. WP-04 through WP-11 apply those rules during implementation. WP-12 verifies the final implementation.
+
+Update 2026-12-11 (D-27): for primary buttons, the approved design in docs/12-ui-design-spec.md uses 40px height (46px for full-width buttons) and 44px for match-row selects and mobile icon buttons, and supersedes the 44×44 target for primary buttons. Score-entry controls have not been designed yet and keep the 44×44 target unless a later design decision changes it. The input border color is accepted as designed. Text contrast values above are unchanged and apply to the design tokens.
 
 ## NFR-03 — Performance acceptance targets
 Under a repeatable mobile device/network profile agreed during Phase 2 and representative 12-team data:
@@ -64,3 +69,5 @@ No application backup/restore or export capability required. No undo after reset
 
 ## Verification scope
 Test scoring, ranking, qualification, locks, forfeits, third-place rules, assignments, resets, authorization, and save integrity. Manually verify mobile layout, zoom, targets, contrast, errors, public refresh/offline behavior, and destructive confirmations. Specific unit/integration/E2E tools and browser/device matrix belong to Phase 2. No dedicated keyboard/screen-reader pass.
+
+Touch-target and visual checks are performed against docs/12-ui-design-spec.md where it differs from the values above.

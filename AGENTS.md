@@ -17,6 +17,13 @@ Volleyball Tournament Manager is a mobile-first web application for managing one
 - Never commit secrets, credentials, private configuration, real tournament data, or production logs.
 - The repository is public; treat all committed content as public.
 
+## UI work
+
+- Before any UI change, read `docs/12-ui-design-spec.md` and `docs/11-ui-ux-design-foundation.md`.
+- `docs/12-ui-design-spec.md` governs visual values (tokens, sizes, radii, components, screen layouts) wherever it differs from `docs/11-ui-ux-design-foundation.md` or the target sizes in NFR-02. Business rules are never changed by the design.
+- Treat the Figma Make branch and its generated code as a visual reference only. Do not copy its mock data, behavior, or structure.
+- If the design conflicts with a functional requirement, stop and report the conflict.
+
 ## Quality gates
 
 Before finishing a change:
@@ -49,4 +56,4 @@ npm run format
 
 ## Current scope
 
-WP-01 repository foundation, WP-02A UI/UX design foundation, WP-02 database schema and migrations, and WP-03 organizer authentication and authorization are complete. WP-04 tournament setup (teams, groups, and courts) is next and requires separate approval before implementation. Pairings, court assignment, scoring, standings, knockout progression, public updating, and resets remain in their later approval-gated work packages.
+WP-01 repository foundation, WP-02A UI/UX design foundation, WP-02 database schema and migrations, and WP-03 organizer authentication and authorization are complete. WP-04 tournament setup (teams, groups, and courts) is in progress: a checkpoint and the WP-04-UI-A checkpoint are on main, and it is not complete until its outstanding verification is reviewed. Pairings, court assignment, scoring, standings, knockout progression, public updating, and resets remain in their later approval-gated work packages.

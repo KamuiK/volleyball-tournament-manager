@@ -13,7 +13,8 @@ A mobile-first web application for managing a mixed volleyball tournament: teams
 - WP-02A — UI/UX design foundation: complete
 - WP-02 — Database schema and migrations: complete
 - WP-03 — Organizer authentication and authorization: complete; 10 November 2026
-- WP-04 — Tournament setup: teams, groups, and courts: next; not started; separate implementation approval required
+- WP-04 — Tournament setup: teams, groups, and courts: in progress; checkpointed, with WP-04-UI-A checkpointed; not complete
+- UI design specification: approved 11 December 2026
 - Application implementation remains in progress; see `docs/10-sprint-plan.md` for verification results and limitations
 
 ## Project documentation
@@ -24,6 +25,8 @@ A mobile-first web application for managing a mixed volleyball tournament: teams
 - [Non-functional requirements](docs/04-non-functional-requirements.md)
 - [Open questions and decisions](docs/05-open-questions.md)
 - [Sprint plan](docs/10-sprint-plan.md)
+- [UI/UX design foundation](docs/11-ui-ux-design-foundation.md)
+- [UI design specification](docs/12-ui-design-spec.md)
 - [Tournament format baseline](docs/tournament-format-baseline.md)
 
 ## Scope

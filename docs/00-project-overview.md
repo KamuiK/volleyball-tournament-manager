@@ -1,6 +1,6 @@
 # Project overview and status
 
-Last updated: 10 November 2026
+Last updated: 11 December 2026
 
 ## Project
 
@@ -35,10 +35,15 @@ The application is English-only at launch. Public pages are read-only. Organizer
 | WP-02A UI/UX design foundation | Complete; 6 November 2026 |
 | WP-02 database schema and migrations | Complete; 6 November 2026 |
 | WP-03 organizer authentication and authorization | Complete; 10 November 2026 |
-| WP-04 tournament setup | Next; not started; approval required |
+| WP-04 tournament setup | In progress; checkpoint 4427cba and WP-04-UI-A checkpoint b1ff6a2 on main; not complete |
+| UI design specification | Approved 11 December 2026; see docs/12-ui-design-spec.md |
 | Public deployment | Not started |
 
 WP-03 added GitHub OAuth through Auth.js v5, restricted organizer access to the configured GitHub username allowlist, and used JWT sessions with a reusable server-side authorization helper. Public access remains anonymous. The implementation uses the exact dependency pin `next-auth@5.0.0-beta.32` and did not change the database schema or migrations. Verification details and limitations are recorded in `docs/10-sprint-plan.md`.
+
+WP-04 has a checkpoint on main (4427cba, 10 November 2026) and a WP-04-UI-A checkpoint (b1ff6a2, 11 November 2026) that isolated organizer setup state and feedback. Preparation-state manual verification, authenticated organizer E2E coverage, and three database-gated checks remain outstanding, so WP-04 is not complete. Details are in `docs/10-sprint-plan.md`.
+
+The approved Figma Make designs for the setup and group-matches screens are recorded in `docs/12-ui-design-spec.md`. Where that document differs from earlier visual decisions, it governs. Business rules are unchanged.
 
 ## WP-01 results
 
@@ -99,7 +104,7 @@ The `esbuild` and `fsevents` install scripts were explicitly approved for this p
 
 ## Next work package
 
-WP-04 — Tournament setup: teams, groups, and courts — is next. WP-02A, WP-02, and WP-03 are complete dependencies. WP-04 requires separate explicit approval before implementation and must follow the approved functional requirements and UI/UX design foundation. It covers setup only; group pairings and round-robin ordering belong to WP-05.
+WP-04 — Tournament setup: teams, groups, and courts — is in progress. Complete its outstanding verification and review before marking it complete. WP-05 and later packages require separate explicit approval. Group pairings and round-robin ordering belong to WP-05.
 
 ## Repository links
 
@@ -111,3 +116,4 @@ WP-04 — Tournament setup: teams, groups, and courts — is next. WP-02A, WP-02
 - Open questions and decisions: docs/05-open-questions.md
 - Sprint plan: docs/10-sprint-plan.md
 - UI/UX design foundation: docs/11-ui-ux-design-foundation.md
+- UI design specification: docs/12-ui-design-spec.md

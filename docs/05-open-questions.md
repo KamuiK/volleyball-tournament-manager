@@ -4,7 +4,7 @@ Baseline approved: 2026-11-05
 Requirements consolidated from the approved workshop. No architecture or implementation approval implied.
 
 ## Decision register
-All decisions below were agreed on 2026-11-05.
+All decisions below were agreed on 2026-11-05 unless a different decision date is stated.
 
 | ID | Topic / options considered | Decision |
 |---|---|---|
@@ -33,7 +33,8 @@ All decisions below were agreed on 2026-11-05.
 | D-23 | Court queues/simultaneous assignments | One uncompleted match per court and per team |
 | D-24 | Scope approval | Updated full MVP approved at 23:52 CET |
 | D-25 | UI/UX design foundation | Add WP-02A as a documentation-first UI/UX design-foundation package. Scope: design tokens, component and interaction patterns, wireframes/screen specifications, accessibility implementation rules, and screen inventory. Exclusions: no implementation, no new features, no full design system, no localization, no WCAG conformance claim. Dependency: WP-01. Blocks: WP-04 and later UI-heavy packages. Decision date: 2026-11-06. |
-| D-26 | Visual direction, typography, icons, and theming | Minimal, clean, content-first Apple-like mobile-web direction; system font stack; Lucide-style minimal icons rather than SF Symbols; token-based light theme with future palette/dark-mode adaptability; small reusable component inventory. No theme switching, dark mode, localization, or full design system in MVP. Decision date: 2026-11-06. |
+| D-26 | Visual direction, typography, icons, and theming | Minimal, clean, content-first Apple-like mobile-web direction; system font stack; Lucide-style minimal icons rather than SF Symbols; token-based light theme with future palette/dark-mode adaptability; small reusable component inventory. No theme switching, dark mode, localization, or full design system in MVP. Decision date: 2026-11-06. Concrete values refined by D-27. |
+| D-27 | UI design specification versus earlier visual decisions | The Figma Make designs for tournament setup and group matches/court assignment are recorded in docs/12-ui-design-spec.md and govern wherever they differ from docs/11 and the NFR-02 target sizes: 6px input/button and 8px panel radii; design type sizes expressed in rem; primary buttons 40px (46px full width) with 44px match-row selects and mobile icon buttons; divided rows instead of cards on desktop; focus color #1d5fbf; input border color accepted as designed; hover/focus tooltips with aria-label and a named confirmation for destructive actions; Roboto kept only as a font fallback. Business rules, scoring, stage locks, authorization, and reset behavior are unchanged, and score-entry controls keep the 44×44 target until designed. Decision date: 2026-12-11. |
 
 ## Open product-scope questions
 None blocking the approved MVP baseline. New requirements require explicit scope review.
