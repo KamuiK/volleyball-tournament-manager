@@ -244,7 +244,7 @@ export function SetupForm({ setup }: { setup: Setup }) {
   }
 
   function commitExistingName(kind: "team" | "court", id: string, value: string, trigger: "blur" | "enter", input?: HTMLInputElement) {
-    if (setupLocked || writesBlocked) return false;
+    if ((kind === "team" && setupLocked) || writesBlocked) return false;
     const key = `${kind}-name-${id}`;
     const entity = `${kind}-${id}`;
     const savedName = kind === "team"

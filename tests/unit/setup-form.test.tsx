@@ -622,15 +622,20 @@ describe("organizer setup local state", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("A court with this name already exists.");
   });
 
-  it("keeps teams and groups read-only after start while leaving court actions available", () => {
+  it("keeps teams and groups read-only after start while allowing court edits", async () => {
     const setup = makeReadySetup();
     setup.tournament.currentStage = "groups";
     render(<SetupForm setup={setup} />);
     expect(screen.getAllByLabelText("Team name", { selector: "input" })[0]).toBeDisabled();
     expect(screen.getByLabelText("Group for Team 1")).toBeDisabled();
-    expect(screen.getByLabelText("Court name", { selector: "input" })).toBeEnabled();
+    const court = screen.getByLabelText("Court name", { selector: "input" });
+    expect(court).toBeEnabled();
     expect(screen.getByLabelText("Delete Court 1")).toBeEnabled();
     expect(screen.getByText("Group stage started")).toBeInTheDocument();
     expect(document.querySelector(".ready-mark")).toHaveClass("ready-mark--success");
+
+    fireEvent.change(court, { target: { value: "Court renamed after start" } });
+    fireEvent.keyDown(court, { key: "Enter", code: "Enter", charCode: 13 });
+    await waitFor(() => expect(actions.renameCourtAction).toHaveBeenCalledWith("court-1", "Court renamed after start"));
   });
 });
