@@ -1,13 +1,13 @@
 # UI design specification
 
-Status: Approved by the product owner | 2026-12-11
+Status: Approved by the product owner | 2026-12-11. Decisions D9-D17 added 2026-12-11 after the WP-04 Step A review.
 Visual reference: branch `figma/jungle-boots-848c` (commit 5ad7a75), generated with Figma Make.
 
 This document turns the approved Figma Make designs into an implementation reference. It does not authorize implementation. Any UI work still requires an approved work package.
 
 ## Precedence
 
-Decided 2026-12-11: this document supersedes conflicting visual and presentation decisions in earlier documents, including docs/11 and the target-size values in NFR-02 of docs/04. Those documents have not been edited yet; where they disagree with this document, this document governs.
+Decided 2026-12-11: this document supersedes conflicting visual and presentation decisions in earlier documents, including docs/11 and the target-size values in NFR-02 of docs/04. Where they disagree with this document, this document governs.
 
 1. Business rules: [Functional requirements](03-functional-requirements.md) and [Tournament format baseline](tournament-format-baseline.md). The design never changes tournament rules, scoring, stage locks, authorization, or reset behavior.
 2. Visual language, tokens, sizes, component styles, and screen layouts: this document.
@@ -94,7 +94,7 @@ This project makes no verified WCAG conformance claim. These figures guide token
 
 | Control | Design size | Note |
 | --- | --- | --- |
-| Input and select | 40px high (44px in match rows) | Keep visible labels |
+| Input and select | 40px high (44px in match rows) | Labels: see D11 |
 | Primary button | 40px (46px full width) | Design value governs, see D3 |
 | Small button | 34px | Secondary actions only |
 | Icon button | 34px (44px at 420px and below in match rows) | At least 24px |
@@ -106,14 +106,14 @@ This project makes no verified WCAG conformance claim. These figures guide token
 | --- | --- |
 | Button | primary, secondary, tertiary, danger, small, full width; disabled and loading (spinner plus text) |
 | Icon button | 1.8px stroke line icons; `aria-label` required; tooltip on hover and focus |
-| Input and select | Visible or screen-reader label, helper text, error state with text under the field |
+| Input and select | Visible or screen-reader label (see D11), helper text, error state with text under the field |
 | Badge | neutral, group-a, group-b, success, warning, danger, locked; text always present |
 | Row state pill | saving, saved, failed, loading, locked; shown only when not default |
-| Team row | number, name input, group select, state, delete |
-| Court row | symbol, name input, state, delete (disabled with lock icon and explanation when assigned) |
+| Team row | number, name input, group select, state (only when not default), delete |
+| Court row | symbol, name input, state (inline, only when not default), delete (disabled with lock icon and explanation when assigned) |
 | Match row | teams, group badge, state, court select, actions (move, remove) |
 | Inline message | neutral, danger, success, locked; names the exact team, court, or match |
-| Inline confirm | states exact consequence, Cancel and Confirm, no undo wording where applicable |
+| Inline confirm | states exact consequence, Cancel and Confirm, no undo wording where applicable; layout wraps by available width (D15) |
 | Dialog | high-impact actions; focus starts on Cancel |
 | Readiness panel | checklist, specific blockers, primary action, sticky on desktop |
 | Empty and loading states | explain what is missing and what to do; no fabricated data |
@@ -122,7 +122,11 @@ This project makes no verified WCAG conformance claim. These figures guide token
 
 Layout: topbar, page header (stage badge), two columns on desktop (main column 1fr, side panel 314px, 36px gap). Main column: Teams, then Courts. Side panel: readiness checklist and Start group stage. Below 900px the panel moves above the lists; at 640px and below rows stack with the delete button at the top right.
 
-Teams header: title, subtitle, group-size summary (A and B counts) and Add team button grouped on the right.
+Teams header: title, subtitle, and the group-size summary as two separate chips (A and B), each with a circular letter badge and the real team count. There is no Add button in the header (D9); the entry form is an inline add row below the list. The Courts header holds the title and subtitle only; its entry form is also an inline add row below the list.
+
+Rows: on desktop the column headings serve as the visible labels, and every control keeps a visually hidden programmatic label (D11). Names save on Enter or blur when changed, Escape reverts, and there is no per-row Save button (D12). The state column is empty by default (D13). The Courts list has no STATE heading; court states show inline next to the name (D10).
+
+Readiness checklist (D14): team count, unassigned-team count, group sizes, named courts, and all changes saved. Blockers name the affected teams, groups, or courts, with long lists capped.
 
 Required states: empty tournament; partial setup; valid 10, 11, 12 team splits; unassigned team; duplicate or empty team and court name; row saving, saved, failed, loading, locked; inline delete confirmation; locked court deletion message; Start group stage in ready, blocked (with named blockers), saving, failed, started; read-only teams and groups after start with court actions still available.
 
@@ -152,8 +156,17 @@ The product owner decided that the design governs wherever it differs from earli
 | D6 | Input border contrast | `--color-border-strong` stays `#9eaca2` (2.3:1) | No earlier rule; 3:1 is a common guideline |
 | D7 | Tooltips | Hover and focus; `aria-label` always present; destructive actions always use a confirmation naming the record | None |
 | D8 | Font stack | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; Roboto kept only as a fallback | docs/11 (same stack) |
+| D9 | Add controls | No Add buttons in the Teams or Courts headers. Entry forms are inline add rows below each list. | Header Add team button in the design reference |
+| D10 | Courts list | No STATE column heading. Court states (saving, saved, failed, locked) show inline next to the name. | Court row with a headed state column |
+| D11 | Row labels | On desktop the column headings are the visible labels and each control keeps a visually hidden programmatic label. Visible labels return at 640px and below. | Visible labels in every row |
+| D12 | Name editing | No per-row Save button. Names save on Enter or blur when changed; Escape reverts; Enter retries after a failed save. Unsaved or failed drafts block Start. | Per-row Save buttons in the WP-04 checkpoint |
+| D13 | Row state | The state column is empty by default; pills appear only for saving, saved, failed, loading, or locked. | A/B and Unassigned badges in every row |
+| D14 | Readiness checklist | Items: team count, unassigned-team count, group sizes, named courts, all changes saved. Blockers name the affected records, with long lists capped. The server's start validation stays authoritative and unchanged. | Single start-time message and an assigned-team count |
+| D15 | Confirmations and tooltips | Inline confirmations wrap by available width, so they stack in the 314px panel. The Sign out tooltip opens below its button. | Viewport-only stacking; all tooltips above their buttons |
+| D16 | Setup data | `loadSetup()` exposes a read-only per-court assigned flag, and readiness blockers come from one shared pure function. No schema or mutation change. | Loader without assignment status |
+| D17 | Panel shape | The 8px panel radius is kept; the reference's edge-to-edge mobile shell is not adopted. | Reference mobile shell |
 
-Consequences to handle in a later documentation package: NFR-02 and docs/11 still contain the earlier values, and the WP-12 manual checks of touch targets and contrast should be written against this document.
+Consequences to handle in a later documentation package: NFR-02 in docs/04 and the visual values in docs/11 still contain the earlier values (docs/11 carries a pointer note), and the WP-12 manual checks of touch targets and contrast should be written against this document.
 
 ## Mock data not to implement
 
