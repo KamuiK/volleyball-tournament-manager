@@ -1,4 +1,3 @@
-import { signOutOrganizer } from "@/app/login/actions";
 import { requireOrganizer } from "@/src/auth/authorization";
 import { loadSetup } from "@/src/tournament/setup";
 import { SetupForm } from "@/app/organizer/setup-form";
@@ -21,7 +20,6 @@ export default async function OrganizerPage() {
   return (
     <>
       <SetupForm setup={setup} />
-      <form action={signOutOrganizer} className="setup-signout"><button className="auth-button auth-button-secondary" type="submit">Sign out</button></form>
     </>
   );
 }

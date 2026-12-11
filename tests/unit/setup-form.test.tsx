@@ -15,6 +15,7 @@ const refresh = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/organizer/actions", () => actions);
+vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
 
 import { SetupForm } from "@/app/organizer/setup-form";
 
@@ -28,6 +29,18 @@ function makeSetup(teamOneGroup = "Group A", teamTwoGroup = "Group B", courtCoun
     ],
     courts: Array.from({ length: courtCount }, (_, index) => ({ id: `court-${index + 1}`, name: `Court ${index + 1}`, tournamentId: "tournament-1" }))
   } as unknown as Parameters<typeof SetupForm>[0]["setup"];
+}
+
+function makeReadySetup(teamCount = 10) {
+  const setup = makeSetup("Group A", "Group B");
+  const groupACount = teamCount === 12 ? 6 : 5;
+  setup.teams = Array.from({ length: teamCount }, (_, index) => ({
+    id: `team-${index + 1}`,
+    name: `Team ${index + 1}`,
+    groupId: index < groupACount ? "group-a" : "group-b",
+    groupLabel: index < groupACount ? "Group A" : "Group B"
+  }));
+  return setup;
 }
 
 function deferred<T>() {
@@ -76,6 +89,42 @@ describe("organizer setup local state", () => {
     expect(screen.getByLabelText("Group for Alpha")).toHaveValue("Group B");
     view.rerender(<SetupForm setup={makeSetup("Group B")} />);
     await waitFor(() => expect(screen.getByLabelText("Group for Alpha")).toHaveValue("Group B"));
+  });
+
+  it("renders separate group count chips with singular and plural labels", () => {
+    const view = render(<SetupForm setup={makeSetup()} />);
+    const groupCounts = screen.getByLabelText("Teams per group");
+    expect(within(groupCounts).getAllByText("1 team")).toHaveLength(2);
+
+    const emptySetup = makeSetup();
+    emptySetup.teams = [];
+    view.rerender(<SetupForm setup={emptySetup} />);
+    expect(within(screen.getByLabelText("Teams per group")).getAllByText("0 teams")).toHaveLength(2);
+
+    const pluralSetup = makeSetup();
+    pluralSetup.teams = Array.from({ length: 5 }, (_, index) => ({
+      id: `team-${index + 1}`,
+      name: `Team ${index + 1}`,
+      groupId: "group-a",
+      groupLabel: "Group A"
+    }));
+    view.rerender(<SetupForm setup={pluralSetup} />);
+    expect(within(screen.getByLabelText("Teams per group")).getByText("5 teams")).toBeInTheDocument();
+    expect(within(screen.getByLabelText("Teams per group")).getByText("0 teams")).toBeInTheDocument();
+  });
+
+  it("keeps row controls programmatically labelled while desktop headers label their columns", () => {
+    render(<SetupForm setup={makeSetup()} />);
+    const teamName = screen.getAllByLabelText("Team name", { selector: "input" })[0];
+    const group = screen.getByLabelText("Group for Alpha");
+    const courtName = screen.getByLabelText("Court name", { selector: "input" });
+
+    expect(teamName).toHaveAttribute("id", "team-team-1");
+    expect(group).toHaveAttribute("id", "group-team-1");
+    expect(courtName).toHaveAttribute("id", "court-court-1");
+    expect(document.querySelector('label[for="team-team-1"]')).toHaveClass("row-field-label");
+    expect(document.querySelector('label[for="group-team-1"]')).toHaveClass("row-field-label");
+    expect(document.querySelector('label[for="court-court-1"]')).toHaveClass("row-field-label");
   });
 
   it("keeps a second optimistic group value above the previous confirmation, including Unassigned through retry", async () => {
@@ -192,7 +241,7 @@ describe("organizer setup local state", () => {
   });
 
   it("preserves a successful name through stale props and reconciles updated props", async () => {
-    const view = render(<SetupForm setup={makeSetup()} />);
+    const view = render(<SetupForm setup={makeReadySetup()} />);
     const alpha = screen.getAllByLabelText("Team name", { selector: "input" })[0];
     fireEvent.change(alpha, { target: { value: "Renamed Alpha" } });
     fireEvent.submit(alpha.closest("form") as HTMLFormElement);
@@ -225,7 +274,7 @@ describe("organizer setup local state", () => {
   it("keeps unrelated entities enabled and guards rapid same-entity duplicate submissions", async () => {
     const assignment = deferred<{ ok: boolean; message: string }>();
     actions.assignTeamAction.mockReturnValue(assignment.promise);
-    render(<SetupForm setup={makeSetup()} />);
+    render(<SetupForm setup={makeSetup("Group A", "")} />);
     const group = screen.getByLabelText("Group for Alpha");
 
     act(() => {
@@ -244,7 +293,7 @@ describe("organizer setup local state", () => {
   it("prevents writes while Start is pending and prevents Start while a write is pending", async () => {
     const teamSave = deferred<{ ok: boolean; message: string }>();
     actions.renameTeamAction.mockReturnValueOnce(teamSave.promise);
-    const view = render(<SetupForm setup={makeSetup()} />);
+    const view = render(<SetupForm setup={makeReadySetup()} />);
     const input = screen.getAllByLabelText("Team name", { selector: "input" })[0];
     fireEvent.change(input, { target: { value: "Alpha edit" } });
     act(() => {
@@ -259,13 +308,12 @@ describe("organizer setup local state", () => {
 
     const startAction = deferred<{ ok: boolean; message: string }>();
     actions.startGroupStageAction.mockReturnValueOnce(startAction.promise);
-    act(() => {
-      fireEvent.click(start);
-      fireEvent.submit(screen.getByLabelText("New court name").closest("form") as HTMLFormElement);
-    });
+    fireEvent.click(start);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.submit(screen.getByLabelText("New court name").closest("form") as HTMLFormElement);
     expect(actions.startGroupStageAction).toHaveBeenCalledTimes(1);
     expect(actions.createCourtAction).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
 
     const addCourt = screen.getByRole("button", { name: "Add court" });
     expect(addCourt).toBeDisabled();
@@ -296,8 +344,9 @@ describe("organizer setup local state", () => {
 
   it("releases the write block and shows local feedback when Start fails", async () => {
     actions.startGroupStageAction.mockResolvedValueOnce({ ok: false, message: "Readiness changed. Review setup." });
-    render(<SetupForm setup={makeSetup()} />);
+    render(<SetupForm setup={makeReadySetup()} />);
     fireEvent.click(screen.getByRole("button", { name: "Start group stage" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Readiness changed. Review setup."));
     expect(screen.getByLabelText("New team name")).toBeEnabled();
@@ -305,5 +354,64 @@ describe("organizer setup local state", () => {
     fireEvent.change(screen.getByLabelText("New team name"), { target: { value: "Can edit again" } });
     fireEvent.submit(screen.getByLabelText("New team name").closest("form") as HTMLFormElement);
     await waitFor(() => expect(actions.createTeamAction).toHaveBeenCalledWith("Can edit again"));
+  });
+
+  it("shows named setup blockers and leaves Start disabled until setup is ready", () => {
+    render(<SetupForm setup={makeSetup()} />);
+    expect(screen.getByRole("heading", { name: "Setup in progress" })).toBeInTheDocument();
+    expect(screen.getByText("Add at least 10 teams before starting the group stage.")).toBeInTheDocument();
+    expect(screen.getByText(/Group A has 1 team and Group B has 1 team\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start group stage" })).toBeDisabled();
+  });
+
+  it.each([10, 11, 12])("shows the %i-team supported split as ready", (teamCount) => {
+    render(<SetupForm setup={makeReadySetup(teamCount)} />);
+    expect(screen.getByRole("heading", { name: "Ready to start" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start group stage" })).toBeEnabled();
+  });
+
+  it("shows an active court lock with a named explanation and disables its actions", () => {
+    const setup = makeSetup();
+    setup.courts[0].hasActiveAssignment = true;
+    render(<SetupForm setup={setup} />);
+    expect(screen.getByText("Locked")).toBeInTheDocument();
+    expect(screen.getAllByText(/Court 1 is assigned to an active match/).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Delete Court 1")).toBeDisabled();
+    expect(screen.getByLabelText("Court name", { selector: "input" })).toBeDisabled();
+  });
+
+  it("confirms a delete inline and names the exact team before submitting", async () => {
+    render(<SetupForm setup={makeSetup("Group A", "")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Beta" }));
+    expect(screen.getByText(/Delete Beta from this tournament/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(actions.deleteTeamAction).toHaveBeenCalledWith("team-2"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Court 1" }));
+    expect(screen.getByText(/Delete Court 1 from tournament setup/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(actions.deleteCourtAction).toHaveBeenCalledWith("court-1"));
+  });
+
+  it("keeps a failed court name draft and reports an empty or duplicate name", async () => {
+    actions.createCourtAction.mockResolvedValueOnce({ ok: false, message: "A court with this name already exists.", field: "courtName" });
+    render(<SetupForm setup={makeSetup()} />);
+    const input = screen.getByLabelText("New court name");
+    fireEvent.change(input, { target: { value: "Court 1" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
+    expect(input).toHaveValue("Court 1");
+    expect(screen.getByRole("alert")).toHaveTextContent("A court with this name already exists.");
+  });
+
+  it("keeps teams and groups read-only after start while leaving court actions available", () => {
+    const setup = makeReadySetup();
+    setup.tournament.currentStage = "groups";
+    render(<SetupForm setup={setup} />);
+    expect(screen.getAllByLabelText("Team name", { selector: "input" })[0]).toBeDisabled();
+    expect(screen.getByLabelText("Group for Team 1")).toBeDisabled();
+    expect(screen.getByLabelText("Court name", { selector: "input" })).toBeEnabled();
+    expect(screen.getByLabelText("Delete Court 1")).toBeEnabled();
+    expect(screen.getByText("Group stage started")).toBeInTheDocument();
+    expect(document.querySelector(".ready-mark")).toHaveClass("ready-mark--success");
   });
 });

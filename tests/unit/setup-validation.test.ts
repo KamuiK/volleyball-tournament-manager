@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeName, validateStartReadiness } from "@/src/tournament/setup-validation";
+import { getStartReadinessBlockers, normalizeName, validateStartReadiness } from "@/src/tournament/setup-validation";
 
 describe("setup name validation", () => {
   it("trims names and rejects blank or overlong values", () => {
@@ -20,5 +20,25 @@ describe("group stage readiness", () => {
     expect(validateStartReadiness({ ...ready, groupACount: 4 })).toMatchObject({ message: expect.stringContaining("Group A has 4 teams") });
     expect(validateStartReadiness({ ...ready, courtCount: 0 })).toMatchObject({ message: "Add at least one court before starting the group stage." });
     expect(validateStartReadiness({ ...ready, stage: "groups" })).toMatchObject({ message: expect.stringContaining("Use a reset") });
+  });
+
+  it("returns all named blockers for the readiness panel from the same rules used by Start", () => {
+    expect(getStartReadinessBlockers({ ...ready, teamCount: 0, assignedTeamCount: 0, groupACount: 0, groupBCount: 0, courtCount: 0 }).map(({ message }) => message)).toEqual([
+      "Add at least 10 teams before starting the group stage.",
+      "Groups must contain 5–6 teams each. Currently Group A has 0 teams and Group B has 0 teams.",
+      "Add at least one court before starting the group stage."
+    ]);
+    expect(validateStartReadiness({ ...ready, teamCount: 0, assignedTeamCount: 0, groupACount: 0, groupBCount: 0, courtCount: 0 })).toEqual(
+      getStartReadinessBlockers({ ...ready, teamCount: 0, assignedTeamCount: 0, groupACount: 0, groupBCount: 0, courtCount: 0 })[0]
+    );
+  });
+
+  it("uses singular team wording only for groups of one", () => {
+    expect(getStartReadinessBlockers({ ...ready, groupACount: 1, groupBCount: 1 })[0].message).toBe(
+      "Groups must contain 5–6 teams each. Currently Group A has 1 team and Group B has 1 team."
+    );
+    expect(getStartReadinessBlockers({ ...ready, groupACount: 1, groupBCount: 2 })[0].message).toBe(
+      "Groups must contain 5–6 teams each. Currently Group A has 1 team and Group B has 2 teams."
+    );
   });
 });

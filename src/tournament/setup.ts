@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db, type Database } from "@/src/db";
 import { courtAssignments, courts, groups, teamGroups, teams, tournaments } from "@/src/db/schema";
 import { normalizeName, validateStartReadiness } from "@/src/tournament/setup-validation";
@@ -50,7 +50,10 @@ export async function loadSetup() {
     db.select({ id: teams.id, name: teams.name, groupId: teamGroups.groupId, groupLabel: groups.label })
       .from(teams).leftJoin(teamGroups, eq(teamGroups.teamId, teams.id)).leftJoin(groups, eq(teamGroups.groupId, groups.id))
       .where(eq(teams.tournamentId, tournament.id)),
-    db.select().from(courts).where(eq(courts.tournamentId, tournament.id))
+    db.select({
+      ...getTableColumns(courts),
+      hasActiveAssignment: sql<boolean>`exists (select 1 from ${courtAssignments} where ${courtAssignments.courtId} = ${courts.id} and ${courtAssignments.releasedAt} is null)`.as("hasActiveAssignment")
+    }).from(courts).where(eq(courts.tournamentId, tournament.id))
   ]);
   return { tournament, groups: groupRows, teams: teamRows, courts: courtRows };
 }
