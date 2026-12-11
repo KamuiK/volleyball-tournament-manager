@@ -1,6 +1,6 @@
 # UI/UX design foundation
 
-Status: Planned | WP-02A
+Status: WP-02A complete (6 November 2026) | Partly superseded by docs/12-ui-design-spec.md (2026-12-11)
 Created: 2026-11-06
 
 This document establishes the shared UI and interaction decisions for the Volleyball Tournament Manager. It is documentation-first: it does not implement UI, add features, select infrastructure, or claim WCAG conformance.
@@ -8,6 +8,19 @@ This document establishes the shared UI and interaction decisions for the Volley
 WP-04 through WP-11 apply these patterns during implementation. WP-12 verifies the final implementation.
 
 Business rules remain defined in [Functional requirements](03-functional-requirements.md) and the [Tournament format and scoring baseline](tournament-format-baseline.md). This document describes presentation and interaction only; if a screen question appears to conflict with those sources, follow the approved rules and resolve the discrepancy through the project approval process.
+
+## Relationship to the UI design specification
+
+Updated 2026-12-11. The approved Figma Make designs are recorded in the [UI design specification](12-ui-design-spec.md), which governs wherever it differs from this document (decision D-27 in [05-open-questions.md](05-open-questions.md)). In particular:
+
+- Radius: 6px for inputs and buttons and 8px for panels, instead of the 0, 4, and 8px scale below.
+- Type sizes: the design sizes (12–13px for rows and captions, 18px section headings), expressed in rem, instead of the starting scale below.
+- Rows versus cards: teams, courts, and matches use divided rows on desktop and stack on mobile, instead of cards.
+- Focus color: `#1d5fbf`, with a 3px outline and 2px offset.
+- Control sizes: primary buttons are 40px high (46px full width) as designed; see the note under NFR-02.
+- Tokens: the semantic roles below map to the concrete CSS custom properties in the specification.
+
+Interaction patterns, accessibility rules, screen specifications, and all business rules in this document remain in effect where the specification is silent.
 
 ## Scope
 
