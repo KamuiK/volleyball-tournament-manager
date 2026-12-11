@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type SetStateAction, type Dispatch } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   assignTeamAction,
   createCourtAction,
@@ -62,15 +62,33 @@ export function SetupForm({ setup }: { setup: Setup }) {
 
   const pendingKeysRef = useRef(new Set<string>());
   const busyEntitiesRef = useRef(new Set<string>());
+  const failedNameDraftsRef = useRef<Record<string, string>>({});
+  const teamDraftsRef = useRef<Record<string, string>>({});
+  const courtDraftsRef = useRef<Record<string, string>>({});
   const startPendingRef = useRef(false);
   const startSubmittedRef = useRef(false);
   const nameFocusRequestRef = useRef<NameFocusRequest | null>(null);
 
   const setupLocked = setup.tournament.currentStage !== "setup" || startSubmitted;
   const writesBlocked = startPending || (startSubmitted && setup.tournament.currentStage === "setup");
-  const groupA = setup.teams.filter((team) => team.groupLabel === "Group A").length;
-  const groupB = setup.teams.filter((team) => team.groupLabel === "Group B").length;
-  const assignedTeamCount = setup.teams.filter((team) => Boolean(team.groupLabel)).length;
+  const displayedGroupValues = Object.fromEntries(setup.teams.map((team) => [
+    team.id,
+    team.id in optimisticGroups ? optimisticGroups[team.id] : team.id in confirmedGroups ? confirmedGroups[team.id] : team.groupLabel ?? ""
+  ]));
+  const groupA = setup.teams.filter((team) => displayedGroupValues[team.id] === "Group A").length;
+  const groupB = setup.teams.filter((team) => displayedGroupValues[team.id] === "Group B").length;
+  const assignedTeamCount = setup.teams.filter((team) => Boolean(displayedGroupValues[team.id])).length;
+  const unassignedTeamCount = setup.teams.length - assignedTeamCount;
+  const unassignedTeamNames = setup.teams.filter((team) => !displayedGroupValues[team.id]).map((team) => team.name);
+  const hasDirtyNameDrafts = setup.teams.some((team) => {
+    const draft = teamDrafts[team.id];
+    const saved = confirmedTeamNames[team.id] ?? team.name;
+    return draft !== undefined && draft.trim() !== saved;
+  }) || setup.courts.some((court) => {
+    const draft = courtDrafts[court.id];
+    const saved = confirmedCourtNames[court.id] ?? court.name;
+    return draft !== undefined && draft.trim() !== saved;
+  });
   const blockers = getStartReadinessBlockers({
     stage: setup.tournament.currentStage,
     teamCount: setup.teams.length,
@@ -78,8 +96,10 @@ export function SetupForm({ setup }: { setup: Setup }) {
     groupACount: groupA,
     groupBCount: groupB,
     courtCount: setup.courts.length
-  });
+  }, { unassignedTeamNames });
   const hasPendingWrites = pendingKeys.size > 0;
+  const allChangesSaved = !hasPendingWrites && !hasDirtyNameDrafts;
+  const readinessBlocked = blockers.length > 0 || !allChangesSaved;
   const started = setup.tournament.currentStage !== "setup";
 
   useEffect(() => {
@@ -99,7 +119,7 @@ export function SetupForm({ setup }: { setup: Setup }) {
     if (activeElement === document.body || activeElement === request.activeAtSubmit || request.form.contains(activeElement)) request.input.focus();
   }, [busyEntities, feedback]);
 
-  function runWrite(key: string, entity: string, action: () => Promise<ActionResult>, onSuccess?: (message?: string) => void, onFailure?: () => void, field?: string) {
+  function runWrite(key: string, entity: string, action: () => Promise<ActionResult>, onSuccess?: (message?: string) => boolean | void, onFailure?: () => boolean | void, field?: string) {
     const isTeamWrite = entity === "create-team" || entity.startsWith("team-");
     const transitionStillPending = startSubmittedRef.current && (setup.tournament.currentStage === "setup" || isTeamWrite);
     if (startPendingRef.current || transitionStillPending || pendingKeysRef.current.has(key) || busyEntitiesRef.current.has(entity)) return false;
@@ -114,12 +134,24 @@ export function SetupForm({ setup }: { setup: Setup }) {
       try { result = await action(); }
       catch { result = { ok: false, message: "The change was not saved. Your entered values are still available; try again." }; }
       if (result.ok) {
-        onSuccess?.(result.message);
-        setFeedback((current) => ({ ...current, [key]: { state: "success", message: result.message ?? "Saved." } }));
+        const showSuccess = onSuccess?.(result.message) !== false;
+        setFeedback((current) => {
+          const next = { ...current };
+          if (current[key]?.state === "saving") {
+            if (showSuccess) next[key] = { state: "success", message: result.message ?? "Saved." };
+            else delete next[key];
+          }
+          return next;
+        });
         router.refresh();
       } else {
-        onFailure?.();
-        setFeedback((current) => ({ ...current, [key]: { state: "error", message: result.message, field: result.field ?? field } }));
+        const showError = onFailure?.() !== false;
+        setFeedback((current) => {
+          const next = { ...current };
+          if (showError) next[key] = { state: "error", message: result.message, field: result.field ?? field };
+          else delete next[key];
+          return next;
+        });
       }
       pendingKeysRef.current.delete(key);
       busyEntitiesRef.current.delete(entity);
@@ -130,7 +162,7 @@ export function SetupForm({ setup }: { setup: Setup }) {
   }
 
   function runStart() {
-    if (pendingKeysRef.current.size > 0 || startPendingRef.current || startSubmittedRef.current || blockers.length > 0) return;
+    if (pendingKeysRef.current.size > 0 || startPendingRef.current || startSubmittedRef.current || blockers.length > 0 || hasDirtyNameDrafts) return;
     setConfirmStart(false);
     startPendingRef.current = true;
     setStartPending(true);
@@ -161,11 +193,97 @@ export function SetupForm({ setup }: { setup: Setup }) {
     return () => { if (input) nameFocusRequestRef.current = { key, entity, input, form, activeAtSubmit }; };
   }
 
-  function updateDraft(setter: Dispatch<SetStateAction<Record<string, string>>>, id: string, value: string, saved: string) {
-    setter((current) => {
-      if (value === saved) { const next = { ...current }; delete next[id]; return next; }
+  function clearFeedback(key: string) {
+    setFeedback((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function changeExistingName(kind: "team" | "court", id: string, value: string, saved: string) {
+    const key = `${kind}-name-${id}`;
+    const entity = `${kind}-${id}`;
+    const draftsRef = kind === "team" ? teamDraftsRef : courtDraftsRef;
+    const setDrafts = kind === "team" ? setTeamDrafts : setCourtDrafts;
+    const saving = busyEntitiesRef.current.has(entity);
+    setDrafts((current) => {
+      if (value === saved && !saving) {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      }
       return { ...current, [id]: value };
     });
+    if (value === saved && !saving) delete draftsRef.current[id];
+    else draftsRef.current[id] = value;
+    if (failedNameDraftsRef.current[key] !== value) delete failedNameDraftsRef.current[key];
+    if (feedback[key]?.state !== "saving") clearFeedback(key);
+  }
+
+  function revertExistingName(kind: "team" | "court", id: string) {
+    const key = `${kind}-name-${id}`;
+    const draftsRef = kind === "team" ? teamDraftsRef : courtDraftsRef;
+    const setDrafts = kind === "team" ? setTeamDrafts : setCourtDrafts;
+    const savedName = kind === "team"
+      ? confirmedTeamNames[id] ?? setup.teams.find((team) => team.id === id)?.name ?? ""
+      : confirmedCourtNames[id] ?? setup.courts.find((court) => court.id === id)?.name ?? "";
+    if (busyEntitiesRef.current.has(`${kind}-${id}`)) {
+      draftsRef.current[id] = savedName;
+      setDrafts((current) => ({ ...current, [id]: savedName }));
+    } else {
+      delete draftsRef.current[id];
+      setDrafts((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+    }
+    delete failedNameDraftsRef.current[key];
+    clearFeedback(key);
+  }
+
+  function commitExistingName(kind: "team" | "court", id: string, value: string, trigger: "blur" | "enter", input?: HTMLInputElement) {
+    if (setupLocked || writesBlocked) return false;
+    const key = `${kind}-name-${id}`;
+    const entity = `${kind}-${id}`;
+    const savedName = kind === "team"
+      ? confirmedTeamNames[id] ?? setup.teams.find((team) => team.id === id)?.name ?? ""
+      : confirmedCourtNames[id] ?? setup.courts.find((court) => court.id === id)?.name ?? "";
+    if (value.trim() === savedName) {
+      revertExistingName(kind, id);
+      return false;
+    }
+    if (trigger === "blur" && failedNameDraftsRef.current[key] === value) return false;
+
+    const draftsRef = kind === "team" ? teamDraftsRef : courtDraftsRef;
+    const submittedName = value;
+    const activeAtSubmit = document.activeElement;
+    return runWrite(key, entity, () => kind === "team"
+      ? renameTeamAction(id, submittedName)
+      : renameCourtAction(id, submittedName), () => {
+        const latestDraft = draftsRef.current[id] ?? savedName;
+        const latestMatchesSaved = latestDraft.trim() === submittedName.trim();
+        if (kind === "team") setConfirmedTeamNames((current) => ({ ...current, [id]: submittedName.trim() }));
+        else setConfirmedCourtNames((current) => ({ ...current, [id]: submittedName.trim() }));
+        if (latestMatchesSaved) {
+          delete draftsRef.current[id];
+          (kind === "team" ? setTeamDrafts : setCourtDrafts)((current) => {
+            const next = { ...current };
+            delete next[id];
+            return next;
+          });
+          delete failedNameDraftsRef.current[key];
+        }
+        return latestMatchesSaved;
+      }, () => {
+        failedNameDraftsRef.current[key] = submittedName;
+        const keepError = (draftsRef.current[id] ?? savedName).trim() === submittedName.trim();
+        if (keepError && input?.form) {
+          nameFocusRequestRef.current = { key, entity, input, form: input.form, activeAtSubmit };
+        }
+        return keepError;
+      }, kind === "team" ? "name" : "courtName");
   }
 
   return <main className="setup-main">
@@ -188,17 +306,8 @@ export function SetupForm({ setup }: { setup: Setup }) {
                 <div className="group-count group-count--a"><Badge tone="group-a">A</Badge><span>{teamCountLabel(groupA)}</span></div>
                 <div className="group-count group-count--b"><Badge tone="group-b">B</Badge><span>{teamCountLabel(groupB)}</span></div>
               </div>
-              {!setupLocked && <form className="add-team" onSubmit={(event) => {
-                  const submittedName = submitName(event);
-                  const focusFailure = focusFailedName("create-team", "create-team", event.currentTarget);
-                  runWrite("create-team", "create-team", () => createTeamAction(submittedName), () => setNewTeamDraft((current) => current === submittedName ? "" : current), focusFailure, "name");
-                }}>
-                  <FormField id="new-team" label="New team name"><input id="new-team" name="name" placeholder="Team name" value={newTeamDraft} onChange={(event) => setNewTeamDraft(event.target.value)} maxLength={160} disabled={writesBlocked || busyEntities.has("create-team")} aria-invalid={feedback["create-team"]?.state === "error" && feedback["create-team"]?.field === "name"} aria-describedby={feedback["create-team"]?.state === "error" ? feedbackId("create-team") : undefined} /></FormField>
-                  <Button variant="primary" disabled={writesBlocked || busyEntities.has("create-team")}><UiIcon name="plus" />{busyEntities.has("create-team") ? "Saving…" : "Add team"}</Button>
-                </form>}
             </div>
-            {feedback["create-team"]?.state === "error" && <FeedbackMessage feedback={feedback["create-team"]} id={feedbackId("create-team")} />}
-            {setup.teams.length === 0 && <p className="empty-copy">No teams yet. Add the tournament teams above.</p>}
+            {setup.teams.length === 0 && <p className="empty-copy">No teams yet. Use Add team to create the first team.</p>}
             {setup.teams.length > 0 && <>
               <div className="column-head column-head--teams" aria-hidden="true"><span>No.</span><span>Team name</span><span>Group</span><span>State</span><span /></div>
               <ul className="divided-list">{setup.teams.map((team, index) => {
@@ -207,25 +316,24 @@ export function SetupForm({ setup }: { setup: Setup }) {
                 const deleteKey = `team-delete-${team.id}`;
                 const entity = `team-${team.id}`;
                 const savedName = confirmedTeamNames[team.id] ?? team.name;
-                const groupValue = team.id in optimisticGroups ? optimisticGroups[team.id] : team.id in confirmedGroups ? confirmedGroups[team.id] : team.groupLabel ?? "";
+                const groupValue = displayedGroupValues[team.id] ?? "";
                 const busy = busyEntities.has(entity) || setupLocked;
                 const nameFeedback = feedback[nameKey];
                 const groupFeedback = feedback[groupKey];
                 const deleteFeedback = feedback[deleteKey];
                 const nameError = nameFeedback?.state === "error" && nameFeedback.field === "name";
+                const groupError = groupFeedback?.state === "error";
                 const deleteAssigned = Boolean(groupValue);
+                const displayedName = teamDrafts[team.id] ?? savedName;
                 return <li key={team.id} className="team-row">
                   <span className="team-row__number">{String(index + 1).padStart(2, "0")}</span>
-                  <form className="team-row__name" onSubmit={(event) => {
-                    const submittedName = submitName(event);
-                    const focusFailure = focusFailedName(nameKey, entity, event.currentTarget);
-                    runWrite(nameKey, entity, () => renameTeamAction(team.id, submittedName), () => {
-                      setConfirmedTeamNames((current) => ({ ...current, [team.id]: submittedName.trim() }));
-                      setTeamDrafts((current) => current[team.id] === submittedName ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== team.id)) : current);
-                    }, focusFailure, "name");
-                  }}>
+                  <form className="team-row__name" onSubmit={(event) => { event.preventDefault(); const input = event.currentTarget.elements.namedItem("name") as HTMLInputElement; commitExistingName("team", team.id, input.value, "enter", input); }}>
                     <label className="field-label row-field-label" htmlFor={`team-${team.id}`}>Team name</label>
-                    <div className="name-control"><input id={`team-${team.id}`} name="name" value={teamDrafts[team.id] ?? savedName} onChange={(event) => updateDraft(setTeamDrafts, team.id, event.target.value, savedName)} maxLength={160} disabled={busy || writesBlocked} aria-invalid={Boolean(nameError)} aria-describedby={nameError ? feedbackId(nameKey) : undefined} /><Button variant="small" disabled={busy || writesBlocked}>Save</Button></div>
+                    <div className="name-control"><input id={`team-${team.id}`} name="name" value={displayedName} onChange={(event) => changeExistingName("team", team.id, event.target.value, savedName)} onBlur={(event) => commitExistingName("team", team.id, event.currentTarget.value, "blur", event.currentTarget)} onKeyDown={(event) => {
+                      if (event.key === "Enter") { event.preventDefault(); commitExistingName("team", team.id, event.currentTarget.value, "enter", event.currentTarget); }
+                      if (event.key === "Escape") { event.preventDefault(); revertExistingName("team", team.id); }
+                    }} maxLength={160} disabled={writesBlocked || setupLocked} aria-invalid={Boolean(nameError)} aria-describedby={nameError ? feedbackId(nameKey) : undefined} aria-busy={busyEntities.has(entity)} /></div>
+                    <FeedbackMessage feedback={nameError ? nameFeedback : undefined} id={feedbackId(nameKey)} />
                   </form>
                   <div className="team-row__group field"><label className="row-field-label" htmlFor={`group-${team.id}`}>Group</label><div className={`select-wrap ${groupValue === "Group A" ? "select-wrap--group-a" : groupValue === "Group B" ? "select-wrap--group-b" : ""}`}>
                     <select id={`group-${team.id}`} value={groupValue} disabled={busy || writesBlocked} aria-label={`Group for ${team.name}`} aria-invalid={groupFeedback?.state === "error"} aria-describedby={groupFeedback?.state === "error" ? feedbackId(groupKey) : undefined} onChange={(event) => {
@@ -240,8 +348,8 @@ export function SetupForm({ setup }: { setup: Setup }) {
                       });
                       if (startedWrite) setOptimisticGroups((current) => ({ ...current, [team.id]: requested }));
                     }}><option value="">Unassigned</option><option value="Group A">A · Group A</option><option value="Group B">B · Group B</option></select><UiIcon name="chevron" size={16} />
-                  </div></div>
-                  <div className="team-row__state">{setupLocked ? <RowState state="locked">Locked</RowState> : <>{groupValue ? <Badge tone={groupValue === "Group A" ? "group-a" : "group-b"}>{groupValue === "Group A" ? "A" : "B"}</Badge> : <Badge>Unassigned</Badge>}{feedbackState(nameFeedback) ?? feedbackState(groupFeedback)}</>}{(nameFeedback?.state === "error" || groupFeedback?.state === "error") && <FeedbackMessage feedback={nameFeedback?.state === "error" ? nameFeedback : groupFeedback} id={feedbackId(nameFeedback?.state === "error" ? nameKey : groupKey)} />}</div>
+                  </div>{groupError && <FeedbackMessage feedback={groupFeedback} id={feedbackId(groupKey)} />}</div>
+                  <div className="team-row__state">{setupLocked ? <RowState state="locked">Locked</RowState> : feedbackState(nameFeedback) ?? feedbackState(groupFeedback)}</div>
                   <div className="team-row__delete"><IconButton label={`Delete ${team.name}`} tooltip={deleteAssigned ? "Unassign this team before deleting it" : `Delete ${team.name}`} disabled={busy || writesBlocked || deleteAssigned} onClick={() => setConfirmDelete(`team:${team.id}`)}><UiIcon name="trash" /></IconButton></div>
                   {confirmDelete === `team:${team.id}` && <InlineConfirm title={team.name} consequence={`Delete ${team.name} from this tournament? This removes the team record.`} onCancel={() => setConfirmDelete(null)} onConfirm={() => {
                     setConfirmDelete(null);
@@ -251,23 +359,21 @@ export function SetupForm({ setup }: { setup: Setup }) {
                 </li>;
               })}</ul>
             </>}
+            {!setupLocked && <form className="inline-add" onSubmit={(event) => {
+              const submittedName = submitName(event);
+              const focusFailure = focusFailedName("create-team", "create-team", event.currentTarget);
+              runWrite("create-team", "create-team", () => createTeamAction(submittedName), () => setNewTeamDraft((current) => current === submittedName ? "" : current), focusFailure, "name");
+            }}>
+              <FormField id="new-team" label="New team name"><input id="new-team" name="name" placeholder="Team name" value={newTeamDraft} onChange={(event) => { setNewTeamDraft(event.target.value); if (feedback["create-team"]?.state !== "saving") clearFeedback("create-team"); }} maxLength={160} disabled={writesBlocked || busyEntities.has("create-team")} aria-invalid={feedback["create-team"]?.state === "error" && feedback["create-team"]?.field === "name"} aria-describedby={feedback["create-team"]?.state === "error" ? feedbackId("create-team") : undefined} /><FeedbackMessage feedback={feedback["create-team"]?.field === "name" ? feedback["create-team"] : undefined} id={feedbackId("create-team")} /></FormField>
+              <Button variant="primary" disabled={writesBlocked || busyEntities.has("create-team")}><UiIcon name="plus" />{busyEntities.has("create-team") ? "Saving…" : "Add team"}</Button>
+            </form>}
           </section>
 
           <section className="plain-section" aria-labelledby="courts-heading">
-            <div className="section-head"><div className="section-head__copy"><h2 id="courts-heading">Courts</h2><p>Manage named courts. Courts with active matches stay locked.</p></div>
-              <form className="add-team" onSubmit={(event) => {
-                const submittedName = submitName(event);
-                const focusFailure = focusFailedName("create-court", "create-court", event.currentTarget);
-                runWrite("create-court", "create-court", () => createCourtAction(submittedName), () => setNewCourtDraft((current) => current === submittedName ? "" : current), focusFailure, "courtName");
-              }}>
-                <FormField id="new-court" label="New court name"><input id="new-court" name="name" placeholder="Court name" value={newCourtDraft} onChange={(event) => setNewCourtDraft(event.target.value)} maxLength={160} disabled={writesBlocked || busyEntities.has("create-court")} aria-invalid={feedback["create-court"]?.state === "error" && feedback["create-court"]?.field === "courtName"} aria-describedby={feedback["create-court"]?.state === "error" ? feedbackId("create-court") : undefined} /></FormField>
-                <Button variant="primary" disabled={writesBlocked || busyEntities.has("create-court")}><UiIcon name="plus" />{busyEntities.has("create-court") ? "Saving…" : "Add court"}</Button>
-              </form>
-            </div>
-            {feedback["create-court"]?.state === "error" && <FeedbackMessage feedback={feedback["create-court"]} id={feedbackId("create-court")} />}
-            {setup.courts.length === 0 && <p className="empty-copy">No courts yet. Add at least one named court before starting.</p>}
+            <div className="section-head"><div className="section-head__copy"><h2 id="courts-heading">Courts</h2><p>Manage named courts. Courts with active matches stay locked.</p></div></div>
+            {setup.courts.length === 0 && <p className="empty-copy">No courts yet. Use Add court to create the first court.</p>}
             {setup.courts.length > 0 && <>
-              <div className="column-head court-column-head" aria-hidden="true"><span /><span>Court name</span><span>State</span><span /></div>
+              <div className="column-head court-column-head" aria-hidden="true"><span /><span>Court name</span><span /></div>
               <ul className="divided-list">{setup.courts.map((court) => {
                 const nameKey = `court-name-${court.id}`;
                 const deleteKey = `court-delete-${court.id}`;
@@ -280,18 +386,15 @@ export function SetupForm({ setup }: { setup: Setup }) {
                 const nameError = nameFeedback?.state === "error" && nameFeedback.field === "courtName";
                 return <li key={court.id} className="court-row">
                   <span className="row-symbol"><UiIcon name="court" /></span>
-                  <form className="court-row__name" onSubmit={(event) => {
-                    const submittedName = submitName(event);
-                    const focusFailure = focusFailedName(nameKey, entity, event.currentTarget);
-                    runWrite(nameKey, entity, () => renameCourtAction(court.id, submittedName), () => {
-                      setConfirmedCourtNames((current) => ({ ...current, [court.id]: submittedName.trim() }));
-                      setCourtDrafts((current) => current[court.id] === submittedName ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== court.id)) : current);
-                    }, focusFailure, "courtName");
-                  }}>
+                  <form className="court-row__name" onSubmit={(event) => { event.preventDefault(); const input = event.currentTarget.elements.namedItem("name") as HTMLInputElement; commitExistingName("court", court.id, input.value, "enter", input); }}>
                     <label className="field-label row-field-label" htmlFor={`court-${court.id}`}>Court name</label>
-                    <div className="name-control"><input id={`court-${court.id}`} name="name" value={courtDrafts[court.id] ?? savedName} onChange={(event) => updateDraft(setCourtDrafts, court.id, event.target.value, savedName)} maxLength={160} disabled={active || busy || writesBlocked} aria-invalid={Boolean(nameError)} aria-describedby={nameError ? feedbackId(nameKey) : undefined} /><Button variant="small" disabled={active || busy || writesBlocked}>Save</Button></div>
+                    <div className="court-row__editline"><div className="name-control"><input id={`court-${court.id}`} name="name" value={courtDrafts[court.id] ?? savedName} onChange={(event) => changeExistingName("court", court.id, event.target.value, savedName)} onBlur={(event) => commitExistingName("court", court.id, event.currentTarget.value, "blur", event.currentTarget)} onKeyDown={(event) => {
+                      if (event.key === "Enter") { event.preventDefault(); commitExistingName("court", court.id, event.currentTarget.value, "enter", event.currentTarget); }
+                      if (event.key === "Escape") { event.preventDefault(); revertExistingName("court", court.id); }
+                    }} maxLength={160} disabled={active || writesBlocked} aria-invalid={Boolean(nameError)} aria-describedby={nameError ? feedbackId(nameKey) : undefined} aria-busy={busy} /></div>
+                    <div className="court-row__state">{active ? <><RowState state="locked">Locked</RowState><span className="sr-only">{court.name} is assigned to an active match.</span></> : feedbackState(nameFeedback)}</div></div>
+                    <FeedbackMessage feedback={nameError ? nameFeedback : undefined} id={feedbackId(nameKey)} />
                   </form>
-                  <div className="court-row__state">{active ? <><RowState state="locked">Locked</RowState><span className="sr-only">{court.name} is assigned to an active match.</span></> : feedbackState(nameFeedback)}{nameFeedback?.state === "error" && <FeedbackMessage feedback={nameFeedback} id={feedbackId(nameKey)} />}</div>
                   <div className="court-row__delete"><IconButton label={`Delete ${court.name}`} tooltip={active ? `${court.name} is assigned to an active match` : `Delete ${court.name}`} disabled={active || busy || writesBlocked} onClick={() => setConfirmDelete(`court:${court.id}`)}>{active ? <UiIcon name="lock" /> : <UiIcon name="trash" />}</IconButton></div>
                   {active && <div className="row-feedback"><InlineMessage tone="locked">{court.name} is assigned to an active match. Remove or complete that assignment before changing or deleting this court.</InlineMessage></div>}
                   {confirmDelete === `court:${court.id}` && <InlineConfirm title={court.name} consequence={`Delete ${court.name} from tournament setup?`} onCancel={() => setConfirmDelete(null)} onConfirm={() => {
@@ -302,21 +405,35 @@ export function SetupForm({ setup }: { setup: Setup }) {
                 </li>;
               })}</ul>
             </>}
+            <form className="inline-add" onSubmit={(event) => {
+              const submittedName = submitName(event);
+              const focusFailure = focusFailedName("create-court", "create-court", event.currentTarget);
+              runWrite("create-court", "create-court", () => createCourtAction(submittedName), () => setNewCourtDraft((current) => current === submittedName ? "" : current), focusFailure, "courtName");
+            }}>
+              <FormField id="new-court" label="New court name"><input id="new-court" name="name" placeholder="Court name" value={newCourtDraft} onChange={(event) => { setNewCourtDraft(event.target.value); if (feedback["create-court"]?.state !== "saving") clearFeedback("create-court"); }} maxLength={160} disabled={writesBlocked || busyEntities.has("create-court")} aria-invalid={feedback["create-court"]?.state === "error" && feedback["create-court"]?.field === "courtName"} aria-describedby={feedback["create-court"]?.state === "error" ? feedbackId("create-court") : undefined} /><FeedbackMessage feedback={feedback["create-court"]?.field === "courtName" ? feedback["create-court"] : undefined} id={feedbackId("create-court")} /></FormField>
+              <Button variant="primary" disabled={writesBlocked || busyEntities.has("create-court")}><UiIcon name="plus" />{busyEntities.has("create-court") ? "Saving…" : "Add court"}</Button>
+            </form>
           </section>
         </div>
 
         <ReadinessPanel
-          title={started ? "Group stage started" : blockers.length ? "Setup in progress" : "Ready to start"}
-          description={started ? "Team names and group assignments are locked." : blockers.length ? "Complete these items to start the group stage." : "All setup requirements are met."}
+          title={started ? "Group stage started" : readinessBlocked ? "Setup in progress" : "Ready to start"}
+          description={started ? "Team names and group assignments are locked." : blockers.length ? "Complete these items to start the group stage." : hasDirtyNameDrafts ? "Save or discard name edits before starting." : hasPendingWrites ? "Wait for setup changes to finish saving." : "All setup requirements are met."}
           items={[
             { label: `${setup.teams.length} of 10–12 teams`, ok: setup.teams.length >= 10 && setup.teams.length <= 12 },
-            { label: `${assignedTeamCount} teams assigned to a group`, ok: assignedTeamCount === setup.teams.length && setup.teams.length > 0 },
+            { label: setup.teams.length === 0
+              ? "No teams to assign yet"
+              : unassignedTeamCount > 0
+                ? `${unassignedTeamCount} ${unassignedTeamCount === 1 ? "team" : "teams"} unassigned`
+                : `All ${setup.teams.length} teams assigned`, ok: setup.teams.length > 0 && unassignedTeamCount === 0 },
             { label: `Group A ${groupA} · Group B ${groupB} (5–6 each)`, ok: [5, 6].includes(groupA) && [5, 6].includes(groupB) },
-            { label: `${setup.courts.length} named court${setup.courts.length === 1 ? "" : "s"}`, ok: setup.courts.length > 0 }
+            { label: `${setup.courts.length} named court${setup.courts.length === 1 ? "" : "s"}`, ok: setup.courts.length > 0 },
+            { label: "All changes saved", ok: allChangesSaved }
           ]}
           blockers={blockers.map(({ message }) => message)}
           started={started}
           pendingWrites={hasPendingWrites}
+          dirtyNameDrafts={hasDirtyNameDrafts}
           startPending={startPending}
           startSubmitted={startSubmitted}
           confirmStart={confirmStart}

@@ -60,6 +60,7 @@ export function ReadinessPanel({
   blockers,
   started,
   pendingWrites,
+  dirtyNameDrafts,
   startPending,
   startSubmitted,
   confirmStart,
@@ -75,6 +76,7 @@ export function ReadinessPanel({
   blockers: string[];
   started: boolean;
   pendingWrites: boolean;
+  dirtyNameDrafts: boolean;
   startPending: boolean;
   startSubmitted: boolean;
   confirmStart: boolean;
@@ -84,7 +86,8 @@ export function ReadinessPanel({
   onCancelStart: () => void;
   onConfirmStart: () => void;
 }) {
-  const positiveMark = started || blockers.length === 0;
+  const allChangesSaved = !pendingWrites && !dirtyNameDrafts;
+  const positiveMark = started || (blockers.length === 0 && allChangesSaved);
   return <aside className="readiness-panel" aria-labelledby="readiness-heading">
     <div className="readiness-panel__title"><span className={`ready-mark ${positiveMark ? "ready-mark--success" : "ready-mark--warning"}`}><UiIcon name={positiveMark ? "check" : "alert"} /></span><div><h2 id="readiness-heading">{title}</h2><p>{description}</p></div></div>
     <ul className="check-list">{items.map((item) => <li key={item.label}><span className={item.ok ? "check-list__ok" : "check-list__blocked"}><UiIcon name={item.ok ? "check" : "alert"} size={16} /></span><span><strong>{item.label}</strong><small>{item.ok ? "Complete" : "Required before start"}</small></span></li>)}</ul>
@@ -92,7 +95,8 @@ export function ReadinessPanel({
     <div className="start-area">
       {started ? <><h3>Group stage is underway</h3><p>Team names and group assignments are read-only. Court actions remain available.</p></> : <><h3>Start group stage</h3><p>This locks team names and group assignments. It does not create matches.</p>
         {pendingWrites && <InlineMessage id="start-writes-pending">Wait for setup changes to finish saving before starting.</InlineMessage>}
-        <Button variant="primary" className="button--full" type="button" disabled={blockers.length > 0 || pendingWrites || startPending || startSubmitted} onClick={onStart}>{startPending ? "Starting…" : "Start group stage"}</Button>
+        {dirtyNameDrafts && <InlineMessage id="start-dirty-names">Save or discard team and court name edits before starting the group stage.</InlineMessage>}
+        <Button variant="primary" className="button--full" type="button" disabled={blockers.length > 0 || !allChangesSaved || startPending || startSubmitted} onClick={onStart}>{startPending ? "Starting…" : "Start group stage"}</Button>
         {confirmStart && <InlineConfirm title="Start group stage" consequence="Start the group stage now? Team names and group assignments will be locked." onCancel={onCancelStart} onConfirm={onConfirmStart} />}
         {startError && <InlineMessage tone="danger">{startError}</InlineMessage>}
         {startSuccess && <InlineMessage tone="success">{startSuccess}</InlineMessage>}

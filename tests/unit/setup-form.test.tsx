@@ -127,6 +127,222 @@ describe("organizer setup local state", () => {
     expect(document.querySelector('label[for="court-court-1"]')).toHaveClass("row-field-label");
   });
 
+  it("saves team names on Enter and court names on blur, with no duplicate Enter-then-blur save", async () => {
+    const teamSave = deferred<{ ok: boolean; message: string }>();
+    actions.renameTeamAction.mockReturnValueOnce(teamSave.promise);
+    actions.renameCourtAction.mockResolvedValueOnce({ ok: true, message: "Court saved." });
+    render(<SetupForm setup={makeSetup()} />);
+    const team = screen.getAllByLabelText("Team name", { selector: "input" })[0];
+    const court = screen.getByLabelText("Court name", { selector: "input" });
+
+    fireEvent.change(team, { target: { value: "Alpha renamed" } });
+    fireEvent.keyDown(team, { key: "Enter", code: "Enter", charCode: 13 });
+    fireEvent.blur(team);
+    expect(actions.renameTeamAction).toHaveBeenCalledTimes(1);
+    expect(actions.renameTeamAction).toHaveBeenCalledWith("team-1", "Alpha renamed");
+    expect(screen.getByText("Saving…")).toBeInTheDocument();
+    await act(async () => teamSave.resolve({ ok: true, message: "Team saved." }));
+    expect(team).toHaveValue("Alpha renamed");
+    expect(within(team.closest("li") as HTMLElement).getByText("Saved")).toBeInTheDocument();
+
+    fireEvent.change(court, { target: { value: "Main Court" } });
+    fireEvent.blur(court);
+    await waitFor(() => expect(actions.renameCourtAction).toHaveBeenCalledWith("court-1", "Main Court"));
+    expect(court).toHaveValue("Main Court");
+  });
+
+  it("keeps team and court drafts after empty or duplicate validation failures", async () => {
+    actions.renameTeamAction.mockResolvedValueOnce({ ok: false, message: "Enter a name.", field: "name" });
+    actions.renameCourtAction.mockResolvedValueOnce({ ok: false, message: "A court with this name already exists.", field: "courtName" });
+    render(<SetupForm setup={makeSetup()} />);
+    const team = screen.getAllByLabelText("Team name", { selector: "input" })[0];
+    const court = screen.getByLabelText("Court name", { selector: "input" });
+
+    fireEvent.change(team, { target: { value: "" } });
+    fireEvent.blur(team);
+    await waitFor(() => expect(team).toHaveAttribute("aria-invalid", "true"));
+    expect(team).toHaveValue("");
+    expect(document.getElementById(team.getAttribute("aria-describedby") as string)).toHaveTextContent("Enter a name.");
+    expect(within(team.closest("li") as HTMLElement).getByRole("alert")).toBeInTheDocument();
+    expect(within(screen.getAllByLabelText("Team name", { selector: "input" })[1].closest("li") as HTMLElement).queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.change(court, { target: { value: "Main Court" } });
+    fireEvent.keyDown(court, { key: "Enter", code: "Enter", charCode: 13 });
+    await waitFor(() => expect(court).toHaveAttribute("aria-invalid", "true"));
+    expect(court).toHaveValue("Main Court");
+    expect(document.getElementById(court.getAttribute("aria-describedby") as string)).toHaveTextContent("A court with this name already exists.");
+  });
+
+  it("Escape restores the saved name, clears its error, and does not save on the following blur", async () => {
+    actions.renameTeamAction.mockResolvedValueOnce({ ok: false, message: "A team with this name already exists.", field: "name" });
+    render(<SetupForm setup={makeSetup()} />);
+    const team = screen.getAllByLabelText("Team name", { selector: "input" })[0];
+    fireEvent.change(team, { target: { value: "Duplicate Alpha" } });
+    fireEvent.keyDown(team, { key: "Enter", code: "Enter", charCode: 13 });
+    await waitFor(() => expect(team).toHaveAttribute("aria-invalid", "true"));
+
+    fireEvent.keyDown(team, { key: "Escape", code: "Escape" });
+    fireEvent.blur(team);
+    expect(team).toHaveValue("Alpha");
+    expect(team).not.toHaveAttribute("aria-invalid", "true");
+    expect(within(team.closest("li") as HTMLElement).queryByRole("alert")).not.toBeInTheDocument();
+    expect(actions.renameTeamAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows Enter to retry an unchanged failed draft while blur does not retry it", async () => {
+    actions.renameTeamAction.mockResolvedValueOnce({ ok: false, message: "Try again.", field: "name" }).mockResolvedValueOnce({ ok: true, message: "Saved." });
+    render(<SetupForm setup={makeSetup()} />);
+    const team = screen.getAllByLabelText("Team name", { selector: "input" })[0];
+    fireEvent.change(team, { target: { value: "Alpha retry" } });
+    fireEvent.keyDown(team, { key: "Enter", code: "Enter", charCode: 13 });
+    await waitFor(() => expect(team).toHaveAttribute("aria-invalid", "true"));
+    fireEvent.blur(team);
+    expect(actions.renameTeamAction).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(team, { key: "Enter", code: "Enter", charCode: 13 });
+    await waitFor(() => expect(actions.renameTeamAction).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(team).toHaveValue("Alpha retry"));
+    expect(within(team.closest("li") as HTMLElement).getByText("Saved")).toBeInTheDocument();
+  });
+
+  it("preserves a newer name edit made while an earlier save is in flight", async () => {
+    const save = deferred<{ ok: boolean; message: string }>();
+    actions.renameTeamAction.mockReturnValueOnce(save.promise);
+    render(<SetupForm setup={makeSetup()} />);
+    const team = screen.getAllByLabelText("Team name", { selector: "input" })[0];
+    fireEvent.change(team, { target: { value: "Sent name" } });
+    fireEvent.keyDown(team, { key: "Enter", code: "Enter", charCode: 13 });
+    fireEvent.change(team, { target: { value: "Later edit" } });
+
+    await act(async () => save.resolve({ ok: true, message: "Sent name saved." }));
+    expect(team).toHaveValue("Later edit");
+    expect(screen.getByText("Save or discard team and court name edits before starting the group stage.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start group stage" })).toBeDisabled();
+  });
+
+  it("leaves default state cells empty and shows row state pills only while a write is active or complete", async () => {
+    const save = deferred<{ ok: boolean; message: string }>();
+    actions.renameTeamAction.mockReturnValueOnce(save.promise);
+    render(<SetupForm setup={makeSetup()} />);
+    const team = screen.getAllByLabelText("Team name", { selector: "input" })[0];
+    const teamRow = team.closest("li") as HTMLElement;
+    expect(teamRow.querySelector(".team-row__state")?.textContent).toBe("");
+    expect(teamRow.querySelector(".team-row__state .badge")).toBeNull();
+    expect(teamRow.querySelector(".team-row__name button")).toBeNull();
+
+    fireEvent.change(team, { target: { value: "Saving Alpha" } });
+    fireEvent.keyDown(team, { key: "Enter", code: "Enter", charCode: 13 });
+    expect(within(teamRow).getByText("Saving…")).toBeInTheDocument();
+    await act(async () => save.resolve({ ok: true, message: "Saved." }));
+    expect(within(teamRow).getByText("Saved")).toBeInTheDocument();
+  });
+
+  it("shows court states inline beside the name without a State column heading", async () => {
+    actions.renameCourtAction.mockResolvedValueOnce({ ok: false, message: "Name rejected.", field: "courtName" }).mockResolvedValueOnce({ ok: true, message: "Saved." });
+    render(<SetupForm setup={makeSetup()} />);
+    const court = screen.getByLabelText("Court name", { selector: "input" });
+    const row = court.closest("li") as HTMLElement;
+    const header = row.parentElement?.previousElementSibling as HTMLElement;
+
+    expect(header).toHaveTextContent("Court name");
+    expect(header).not.toHaveTextContent("State");
+    fireEvent.change(court, { target: { value: "Rejected Court" } });
+    fireEvent.keyDown(court, { key: "Enter", code: "Enter", charCode: 13 });
+    await waitFor(() => expect(row.querySelector(".court-row__state")).toHaveTextContent("Failed"));
+    expect(row.querySelector(".court-row__editline .court-row__state")).not.toBeNull();
+
+    fireEvent.change(court, { target: { value: "Renamed Court" } });
+    fireEvent.keyDown(court, { key: "Enter", code: "Enter", charCode: 13 });
+    await waitFor(() => expect(row.querySelector(".court-row__state")).toHaveTextContent("Saved"));
+  });
+
+  it("derives group counts from displayed selections through stale props and a failed save rollback", async () => {
+    const view = render(<SetupForm setup={makeSetup()} />);
+    const alphaGroup = screen.getByLabelText("Group for Alpha");
+    expect(screen.getByText("All 2 teams assigned")).toBeInTheDocument();
+    fireEvent.change(alphaGroup, { target: { value: "Group B" } });
+    await waitFor(() => expect(within(screen.getByLabelText("Teams per group")).getByText("0 teams")).toBeInTheDocument());
+    expect(within(screen.getByLabelText("Teams per group")).getByText("2 teams")).toBeInTheDocument();
+    view.rerender(<SetupForm setup={makeSetup()} />);
+    expect(alphaGroup).toHaveValue("Group B");
+    expect(within(screen.getByLabelText("Teams per group")).getByText("2 teams")).toBeInTheDocument();
+    expect(screen.getByText("All 2 teams assigned")).toBeInTheDocument();
+
+    actions.assignTeamAction.mockResolvedValueOnce({ ok: false, message: "Assignment rejected." });
+    fireEvent.change(alphaGroup, { target: { value: "" } });
+    expect(screen.getByText("1 team unassigned")).toBeInTheDocument();
+    await waitFor(() => expect(alphaGroup).toHaveValue("Group B"));
+    expect(within(screen.getByLabelText("Teams per group")).getByText("2 teams")).toBeInTheDocument();
+    expect(screen.getByText("All 2 teams assigned")).toBeInTheDocument();
+  });
+
+  it("shows unassigned checklist counts, correct statuses, and the empty-team message", () => {
+    const view = render(<SetupForm setup={makeReadySetup(10)} />);
+    const getChecklistItem = (label: string) => screen.getByText(label).closest("li") as HTMLElement;
+
+    const zeroUnassignedItem = getChecklistItem("All 10 teams assigned");
+    expect(zeroUnassignedItem.querySelector("small")).toHaveTextContent("Complete");
+    expect(zeroUnassignedItem.querySelector(".check-list__ok")).not.toBeNull();
+
+    view.rerender(<SetupForm setup={makeSetup("", "Group B")} />);
+    const oneUnassignedItem = getChecklistItem("1 team unassigned");
+    expect(oneUnassignedItem.querySelector("small")).toHaveTextContent("Required before start");
+    expect(oneUnassignedItem.querySelector(".check-list__blocked")).not.toBeNull();
+
+    const severalUnassigned = makeReadySetup(10);
+    severalUnassigned.teams.slice(0, 3).forEach((team) => { team.groupLabel = ""; });
+    view.rerender(<SetupForm setup={severalUnassigned} />);
+    const severalUnassignedItem = getChecklistItem("3 teams unassigned");
+    expect(severalUnassignedItem.querySelector("small")).toHaveTextContent("Required before start");
+    expect(severalUnassignedItem).not.toHaveTextContent("Team 1");
+
+    view.rerender(<SetupForm setup={makeReadySetup(12)} />);
+    const allAssignedItem = getChecklistItem("All 12 teams assigned");
+    expect(allAssignedItem.querySelector("small")).toHaveTextContent("Complete");
+
+    const noTeams = makeSetup();
+    noTeams.teams = [];
+    view.rerender(<SetupForm setup={noTeams} />);
+    const emptyItem = getChecklistItem("No teams to assign yet");
+    expect(emptyItem.querySelector("small")).toHaveTextContent("Required before start");
+    expect(emptyItem.querySelector(".check-list__blocked")).not.toBeNull();
+  });
+
+  it("rolls back only the failed row while another group's pending selection remains visible", async () => {
+    const first = deferred<{ ok: boolean; message: string }>();
+    const second = deferred<{ ok: boolean; message: string }>();
+    actions.assignTeamAction.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    render(<SetupForm setup={makeSetup()} />);
+    const alpha = screen.getByLabelText("Group for Alpha");
+    const beta = screen.getByLabelText("Group for Beta");
+
+    fireEvent.change(alpha, { target: { value: "Group B" } });
+    fireEvent.change(beta, { target: { value: "Group A" } });
+    await act(async () => first.resolve({ ok: false, message: "Alpha assignment failed." }));
+    expect(alpha).toHaveValue("Group A");
+    expect(beta).toHaveValue("Group A");
+    expect(within(screen.getByLabelText("Teams per group")).getByText("2 teams")).toBeInTheDocument();
+    expect(within(screen.getByLabelText("Teams per group")).getByText("0 teams")).toBeInTheDocument();
+    await act(async () => second.resolve({ ok: true, message: "Beta assigned." }));
+  });
+
+  it("blocks Start for existing-name drafts but not for new-entry text", () => {
+    render(<SetupForm setup={makeReadySetup()} />);
+    const start = screen.getByRole("button", { name: "Start group stage" });
+    expect(screen.getByText("All changes saved")).toBeInTheDocument();
+    expect(start).toBeEnabled();
+
+    fireEvent.change(screen.getAllByLabelText("Team name", { selector: "input" })[0], { target: { value: "Unsaved team edit" } });
+    expect(start).toBeDisabled();
+    expect(screen.getByText("Save or discard team and court name edits before starting the group stage.")).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getAllByLabelText("Team name", { selector: "input" })[0], { key: "Escape", code: "Escape" });
+    expect(start).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("New team name"), { target: { value: "Unsaved new team" } });
+    expect(start).toBeEnabled();
+    expect(actions.startGroupStageAction).not.toHaveBeenCalled();
+  });
+
   it("keeps a second optimistic group value above the previous confirmation, including Unassigned through retry", async () => {
     const first = deferred<{ ok: boolean; message: string }>();
     const second = deferred<{ ok: boolean; message: string }>();
@@ -203,7 +419,7 @@ describe("organizer setup local state", () => {
     expect(teamInput).toHaveValue("Edited Alpha");
   });
 
-  it("disables only the saving name input, focuses it on failure, and does not steal focus after the user moves", async () => {
+  it("keeps the saving name input editable, focuses it on failure only when the user has not moved", async () => {
     const save = deferred<{ ok: boolean; message: string; field: string }>();
     actions.renameTeamAction.mockReturnValueOnce(save.promise);
     render(<SetupForm setup={makeSetup()} />);
@@ -212,7 +428,7 @@ describe("organizer setup local state", () => {
     fireEvent.change(alpha, { target: { value: "Edited Alpha" } });
     alpha.focus();
     fireEvent.submit(alpha.closest("form") as HTMLFormElement);
-    expect(alpha).toBeDisabled();
+    expect(alpha).toBeEnabled();
     expect(beta).toBeEnabled();
     expect(screen.getByLabelText("Group for Beta")).toBeEnabled();
     beta.focus();
@@ -263,12 +479,14 @@ describe("organizer setup local state", () => {
     fireEvent.change(courtInput, { target: { value: "Main Court" } });
     fireEvent.submit(courtInput.closest("form") as HTMLFormElement);
 
-    expect(courtInput).toBeDisabled();
+    expect(courtInput).toBeEnabled();
     expect(screen.getAllByLabelText("Court name", { selector: "input" })[1]).toBeEnabled();
     expect(screen.getByRole("button", { name: "Delete Court 2" })).toBeEnabled();
     expect(screen.getAllByLabelText("Team name", { selector: "input" })[0]).toBeEnabled();
     expect(screen.getByLabelText("Group for Alpha")).toBeEnabled();
+    fireEvent.change(courtInput, { target: { value: "Later edit" } });
     await act(async () => courtSave.resolve({ ok: true, message: "Saved." }));
+    expect(courtInput).toHaveValue("Later edit");
   });
 
   it("keeps unrelated entities enabled and guards rapid same-entity duplicate submissions", async () => {
@@ -315,14 +533,14 @@ describe("organizer setup local state", () => {
     expect(actions.createCourtAction).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
 
-    const addCourt = screen.getByRole("button", { name: "Add court" });
+    const addCourt = screen.getAllByRole("button", { name: "Add court" })[0];
     expect(addCourt).toBeDisabled();
     fireEvent.click(addCourt);
     expect(actions.createCourtAction).not.toHaveBeenCalled();
 
     await act(async () => startAction.resolve({ ok: true, message: "Started." }));
     view.rerender(<SetupForm setup={{ ...makeSetup(), tournament: { id: "tournament-1", name: "Current Tournament", currentStage: "groups" } } as Parameters<typeof SetupForm>[0]["setup"]} />);
-    expect(screen.getByRole("button", { name: "Add court" })).toBeEnabled();
+    expect(screen.getAllByRole("button", { name: "Add court" }).every((button) => !button.hasAttribute("disabled"))).toBe(true);
     fireEvent.change(screen.getByLabelText("New court name"), { target: { value: "Court 2" } });
     fireEvent.submit(screen.getByLabelText("New court name").closest("form") as HTMLFormElement);
     await waitFor(() => expect(actions.createCourtAction).toHaveBeenCalledWith("Court 2"));
@@ -376,6 +594,7 @@ describe("organizer setup local state", () => {
     render(<SetupForm setup={setup} />);
     expect(screen.getByText("Locked")).toBeInTheDocument();
     expect(screen.getAllByText(/Court 1 is assigned to an active match/).length).toBeGreaterThan(0);
+    expect(document.querySelector(".court-row__editline .court-row__state")).toHaveTextContent("Locked");
     expect(screen.getByLabelText("Delete Court 1")).toBeDisabled();
     expect(screen.getByLabelText("Court name", { selector: "input" })).toBeDisabled();
   });
