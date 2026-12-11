@@ -248,9 +248,21 @@ function SetupWorkspace() {
                 <h3 id="teams-title">Teams</h3>
                 <p>12 teams split evenly between two groups.</p>
               </div>
-              <button className="button button--secondary button--small" type="button">
-                <Icon name="plus" /> Add team
-              </button>
+              <div className="section-head__actions">
+                <div className="group-counts" aria-label="Teams per group">
+                  <div className="group-count group-count--a">
+                    <Badge tone="group-a">A</Badge>
+                    <span>6 teams</span>
+                  </div>
+                  <div className="group-count group-count--b">
+                    <Badge tone="group-b">B</Badge>
+                    <span>6 teams</span>
+                  </div>
+                </div>
+                <button className="button button--secondary button--small" type="button">
+                  <Icon name="plus" /> Add team
+                </button>
+              </div>
             </div>
             <div className="column-head" aria-hidden="true">
               <span>No.</span>
@@ -272,21 +284,6 @@ function SetupWorkspace() {
               <button className="button button--secondary" type="button">
                 Add team
               </button>
-            </div>
-          </section>
-
-          <section className="group-strip" aria-labelledby="groups-title">
-            <div>
-              <h3 id="groups-title">Groups</h3>
-              <p>Both groups meet the required size.</p>
-            </div>
-            <div className="group-count group-count--a">
-              <Badge tone="group-a">A</Badge>
-              <span>6 teams</span>
-            </div>
-            <div className="group-count group-count--b">
-              <Badge tone="group-b">B</Badge>
-              <span>6 teams</span>
             </div>
           </section>
 
