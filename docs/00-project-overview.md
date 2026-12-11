@@ -35,13 +35,13 @@ The application is English-only at launch. Public pages are read-only. Organizer
 | WP-02A UI/UX design foundation | Complete; 6 November 2026 |
 | WP-02 database schema and migrations | Complete; 6 November 2026 |
 | WP-03 organizer authentication and authorization | Complete; 10 November 2026 |
-| WP-04 tournament setup | In progress; checkpoint 4427cba and WP-04-UI-A checkpoint b1ff6a2 on main; not complete |
-| UI design specification | Approved 11 December 2026; see docs/12-ui-design-spec.md |
+| WP-04 tournament setup | In progress; Step A committed (ec0f6bb); Step B automated verification passed, changes uncommitted; completion pending commit and review |
+| UI design specification | Approved 11 December 2026 (decisions D9–D17 added); see docs/12-ui-design-spec.md |
 | Public deployment | Not started |
 
 WP-03 added GitHub OAuth through Auth.js v5, restricted organizer access to the configured GitHub username allowlist, and used JWT sessions with a reusable server-side authorization helper. Public access remains anonymous. The implementation uses the exact dependency pin `next-auth@5.0.0-beta.32` and did not change the database schema or migrations. Verification details and limitations are recorded in `docs/10-sprint-plan.md`.
 
-WP-04 has a checkpoint on main (4427cba, 10 November 2026) and a WP-04-UI-A checkpoint (b1ff6a2, 11 November 2026) that isolated organizer setup state and feedback. Preparation-state manual verification, authenticated organizer E2E coverage, and three database-gated checks remain outstanding, so WP-04 is not complete. Details are in `docs/10-sprint-plan.md`.
+WP-04 has checkpoints on main (4427cba, 10 November 2026; b1ff6a2, 11 November 2026) and the Step A commit ec0f6bb (11 December 2026), which applied the approved UI design to the setup screen. Step B automated verification passed on 11 December 2026: lint, typecheck, build, 101 unit tests including the three database-gated checks on the development Neon branch, and the authenticated organizer E2E suite. Those changes are not yet committed, so WP-04 is not marked complete. Details and limitations are in `docs/10-sprint-plan.md`.
 
 The approved Figma Make designs for the setup and group-matches screens are recorded in `docs/12-ui-design-spec.md`. Where that document differs from earlier visual decisions, it governs. Business rules are unchanged.
 
@@ -104,7 +104,7 @@ The `esbuild` and `fsevents` install scripts were explicitly approved for this p
 
 ## Next work package
 
-WP-04 — Tournament setup: teams, groups, and courts — is in progress. Complete its outstanding verification and review before marking it complete. WP-05 and later packages require separate explicit approval. Group pairings and round-robin ordering belong to WP-05.
+WP-04 — Tournament setup: teams, groups, and courts — is in its close-out: commit and review the Step B changes, record their SHAs, then mark it complete. WP-05 and later packages require separate explicit approval. Group pairings and round-robin ordering belong to WP-05.
 
 ## Repository links
 

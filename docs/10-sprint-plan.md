@@ -9,8 +9,8 @@
 - WP-02A is complete as of 6 November 2026.
 - WP-02 is complete as of 6 November 2026.
 - WP-03 is complete as of 10 November 2026.
-- WP-04 is in progress as of 11 December 2026: checkpoint commit 4427cba (10 November 2026) and WP-04-UI-A checkpoint b1ff6a2 (11 November 2026) are on main. WP-04 is not complete; see the WP-04 progress record.
-- The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents.
+- WP-04 is in progress as of 11 December 2026: checkpoint commit 4427cba (10 November 2026), WP-04-UI-A checkpoint b1ff6a2 (11 November 2026), and Step A UI design commit ec0f6bb (11 December 2026) are on main. Step B automated verification passed on 11 December 2026 with changes not yet committed; WP-04 is not marked complete until those changes are committed and reviewed. See the WP-04 progress record.
+- The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents. Decisions D9–D17 were added on 11 December 2026.
 - Each subsequent work package requires explicit approval before implementation.
 - Stay on the Free plan for now; reassess only if usage limits interfere.
 - Every handover prompt must begin with a descriptive project, phase, topic, or work-package header.
@@ -131,7 +131,7 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-02A | UI/UX design foundation | S | WP-01 | Complete; 6 November 2026 |
 | WP-02 | Database schema and migrations | M | WP-01 | Complete; 6 November 2026 |
 | WP-03 | Organizer authentication and authorization | M | WP-02 | Complete; 10 November 2026 |
-| WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | In progress; UI-A checkpointed; not complete |
+| WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | In progress; Step A committed (ec0f6bb); Step B automated verification passed, changes uncommitted; completion pending commit and review |
 | WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Not started; approval required |
 | WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | Not started; approval required |
 | WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started; approval required |
@@ -184,12 +184,22 @@ Completed on 10 November 2026. The completion record reflects implementation and
 
 ### WP-04 progress record
 
-In progress as of 11 December 2026. WP-04 is not complete.
+In progress as of 11 December 2026. WP-04 is not yet marked complete.
 
 - Checkpoint commit 4427cba (10 November 2026): "feat: checkpoint WP-04 tournament setup pending verification".
 - WP-04-UI-A checkpoint b1ff6a2 (11 November 2026): isolated organizer setup state and feedback, committed after code review and reported passing quality gates.
-- Outstanding: preparation-state manual verification, which was deferred because the current development tournament has started; authenticated organizer E2E coverage; and three database-gated checks.
-- Design reference: the approved Figma Make designs for tournament setup and group matches are recorded in `docs/12-ui-design-spec.md`. Applying them to the existing setup implementation requires a separately approved work package.
+- Step A, committed as ec0f6bb (11 December 2026, "feat(setup): apply approved UI design to tournament setup"): the approved design was applied to the setup screen. Decisions D9–D17 in `docs/12-ui-design-spec.md` record where it differs from the earlier spec text. Server actions, authorization, schema, and migrations were not changed; `loadSetup()` gained a read-only per-court assigned flag and readiness blockers come from one shared pure function.
+- Step B automated verification (11 December 2026), run on main with changes not yet committed; commit SHAs are to be recorded when committed:
+  - Lint, typecheck, and build passed.
+  - Unit tests: 16 files, 101 passed, 0 skipped. This includes the three database-gated checks (initial migration and key constraints; blocking deletion of an assigned court while cascading tournament deletion; a real read-only Drizzle transaction), which ran on the confirmed development Neon branch.
+  - E2E passed: missing-auth check 1/1 and main suite 5/5, including the 390×844 setup and start flow, anonymous setup denial, and anonymous public access.
+  - A deliberately forced E2E failure left zero current or test-owned tournaments, which verifies the global teardown.
+- Defect found by the E2E and fixed: the setup form's client guard rejected court renames after the group stage started although the server allows them. Court renames are now allowed after start; team names and group assignments stay read-only. Regression test added in `tests/unit/setup-form.test.tsx`. No server action, authorization, schema, or migration code changed.
+- Test infrastructure added: a fail-closed check that the database target is the confirmed development Neon branch, a test-only signed session with a per-run secret held in memory, a fixture tournament with a unique ID, and a global teardown. The E2E does not use or delete any tournament it did not create.
+- The previous started development tournament (test data only) was deleted from the development branch at the product owner's explicit request on 11 December 2026.
+- Manual verification of the setup screen states was performed by the product owner and reported as passing. The exact states and viewports covered were not itemized and were not repeated in Step B.
+- Limitations: GitHub OAuth is not exercised by automated tests; a signed test session is used. No WCAG conformance claim is made.
+- Outstanding before marking complete: commit and review the Step B changes and record their commit SHAs; record the outcome of the open decisions in `docs/next-work-package.md` (generic tournament name "Current Tournament", P2-07).
 - Not recorded: actual effort, and a completion commit SHA.
 
 ## Rehearsal checklist
@@ -210,4 +220,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01, WP-02A, WP-02, and WP-03 are complete. WP-04 — Tournament setup: teams, groups, and courts — is in progress with UI-A checkpointed; finish its outstanding verification and review before marking it complete. `docs/next-work-package.md` still describes the original WP-04 handoff and has not been updated. No later work package is authorized by this status update.
+WP-01, WP-02A, WP-02, and WP-03 are complete. WP-04 — Tournament setup: teams, groups, and courts — has Step A committed (ec0f6bb) and Step B automated verification passed with changes not yet committed. Commit and review those changes, record the SHAs here, then mark WP-04 complete. `docs/next-work-package.md` describes this close-out. No later work package is authorized by this status update.
