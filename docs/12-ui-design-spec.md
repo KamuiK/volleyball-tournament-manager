@@ -1,18 +1,20 @@
 # UI design specification
 
-Status: Draft for review | 2026-12-11
+Status: Approved by the product owner | 2026-12-11
 Visual reference: branch `figma/jungle-boots-848c` (commit 5ad7a75), generated with Figma Make.
 
 This document turns the approved Figma Make designs into an implementation reference. It does not authorize implementation. Any UI work still requires an approved work package.
 
 ## Precedence
 
-1. Business rules: [Functional requirements](03-functional-requirements.md) and [Tournament format baseline](tournament-format-baseline.md).
-2. Non-functional rules: [Non-functional requirements](04-non-functional-requirements.md).
-3. Interaction and accessibility patterns: [UI/UX design foundation](11-ui-ux-design-foundation.md).
-4. Visual language and screen layouts: this document.
+Decided 2026-12-11: this document supersedes conflicting visual and presentation decisions in earlier documents, including docs/11 and the target-size values in NFR-02 of docs/04. Those documents have not been edited yet; where they disagree with this document, this document governs.
 
-The Make output is a visual reference only. Do not copy its mock data, mock behavior, validation, or structure into the application. If the design conflicts with a requirement, stop and report the conflict.
+1. Business rules: [Functional requirements](03-functional-requirements.md) and [Tournament format baseline](tournament-format-baseline.md). The design never changes tournament rules, scoring, stage locks, authorization, or reset behavior.
+2. Visual language, tokens, sizes, component styles, and screen layouts: this document.
+3. Interaction and accessibility patterns where this document is silent: [UI/UX design foundation](11-ui-ux-design-foundation.md).
+4. Other non-functional rules where this document is silent: [Non-functional requirements](04-non-functional-requirements.md).
+
+The Make output is a visual reference only. Do not copy its mock data, mock behavior, validation, or structure into the application. If the design conflicts with a business rule, stop and report the conflict.
 
 ## Reference files (Figma branch)
 
@@ -75,7 +77,7 @@ Badges and status pills use a fully rounded radius (999px). Table rows have no r
 | Group B text on its tint | 6.3:1 | Pass |
 | Danger message on danger-soft | 8.4:1 | Pass |
 | Focus outline on surface | 5.9:1 | Pass |
-| Input border (`border-strong`) on surface | 2.3:1 | Below 3:1, see deviation D6 |
+| Input border (`border-strong`) on surface | 2.3:1 | Accepted, see D6 |
 | Disabled text on surface | 3.9:1 | Exempt as disabled |
 
 This project makes no verified WCAG conformance claim. These figures guide token choices only.
@@ -86,15 +88,14 @@ This project makes no verified WCAG conformance claim. These figures guide token
 - Weights: 550 labels, 620-650 names and headings, 680 page title.
 - Use tabular numerals for counts, ranks, rounds, and scores.
 - Uppercase small-caps only for table column headers.
-- Design sizes: page title 25-32px, section heading 18px, row text 13px, captions and badges 12px. No text below 12px.
+- Design sizes: page title 25-32px, section heading 18px, row text 13px, captions and badges 12px. No text below 12px. Express sizes in rem so text scales with user settings and 200% zoom.
 
 ## Controls and sizing
 
-| Control | Design size | Requirement |
+| Control | Design size | Note |
 | --- | --- | --- |
- 
 | Input and select | 40px high (44px in match rows) | Keep visible labels |
-| Primary button | 40px (46px full width) | NFR-02 requires 44px, see D3 |
+| Primary button | 40px (46px full width) | Design value governs, see D3 |
 | Small button | 34px | Secondary actions only |
 | Icon button | 34px (44px at 420px and below in match rows) | At least 24px |
 | Focus | 3px outline, 2px offset, `--color-focus` | Never remove |
@@ -103,7 +104,6 @@ This project makes no verified WCAG conformance claim. These figures guide token
 
 | Component | Variants and rules |
 | --- | --- |
- 
 | Button | primary, secondary, tertiary, danger, small, full width; disabled and loading (spinner plus text) |
 | Icon button | 1.8px stroke line icons; `aria-label` required; tooltip on hover and focus |
 | Input and select | Visible or screen-reader label, helper text, error state with text under the field |
@@ -138,18 +138,22 @@ Required states: unassigned; assigned (court shown, move and remove); saving, sa
 
 Conflict messages name the team, court, and match, for example the team is already on a court, or the court is already assigned to a named match.
 
-## Deviations and decisions
+## Resolved decisions (2026-12-11)
 
-| ID | Topic | Design | Existing rule or concern | Recommendation |
-| --- | --- | --- | --- | --- |
-| D1 | Radius | 6px inputs, 8px panels | docs/11 lists 0, 4, 8px | Adopt the design values and update docs/11 |
-| D2 | Type sizes | 12-13px for rows and captions in px | docs/11 uses rem and says essential instructions should not be smaller than 0.875rem | Use rem equivalents; keep essential instructions at 14px or larger |
-| D3 | Primary button height | 40px (46px full width) | NFR-02: primary buttons at least 44x44 | Set primary and score-entry controls to 44px |
-| D4 | Rows vs cards | Divided rows | docs/11 suggests cards for matches, teams, courts | Keep rows on desktop; stack on mobile |
-| D5 | Focus color | `#1d5fbf` | WP-04 implementation uses `#8a4b00` | Use the design token |
-| D6 | Input border contrast | 2.3:1 | UI boundaries at 3:1 are recommended | Darken `--color-border-strong` to reach 3:1 |
-| D7 | Tooltips | Shown on hover and focus | No hover on touch | Keep `aria-label`; never rely on a tooltip alone for destructive actions |
-| D8 | Font stack | Omits Roboto | docs/11 includes it | Use the docs/11 stack |
+The product owner decided that the design governs wherever it differs from earlier documents.
+
+| ID | Topic | Decision | Earlier value it replaces |
+| --- | --- | --- | --- |
+| D1 | Radius | 6px inputs and buttons, 8px panels | docs/11: 0, 4, 8px |
+| D2 | Type sizes | Design sizes (12-13px for rows and captions), expressed in rem | docs/11: 0.875rem minimum for essential text |
+| D3 | Primary button height | 40px (46px full width); 44px for match-row selects and mobile icon buttons | NFR-02: primary buttons at least 44x44 |
+| D4 | Rows vs cards | Divided rows on desktop, stacked on mobile | docs/11: cards for matches, teams, courts |
+| D5 | Focus color | `#1d5fbf` | WP-04 implementation: `#8a4b00` |
+| D6 | Input border contrast | `--color-border-strong` stays `#9eaca2` (2.3:1) | No earlier rule; 3:1 is a common guideline |
+| D7 | Tooltips | Hover and focus; `aria-label` always present; destructive actions always use a confirmation naming the record | None |
+| D8 | Font stack | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; Roboto kept only as a fallback | docs/11 (same stack) |
+
+Consequences to handle in a later documentation package: NFR-02 and docs/11 still contain the earlier values, and the WP-12 manual checks of touch targets and contrast should be written against this document.
 
 ## Mock data not to implement
 
