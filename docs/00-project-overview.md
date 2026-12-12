@@ -36,13 +36,16 @@ The application is English-only at launch. Public pages are read-only. Organizer
 | WP-02 database schema and migrations | Complete; 6 November 2026 |
 | WP-03 organizer authentication and authorization | Complete; 10 November 2026 |
 | WP-04 tournament setup | Complete; 12 December 2026 (commits 4427cba, b1ff6a2, ec0f6bb, 4b92d23, 4866be5) |
-| WP-05 group pairings and stable round-robin order | Next; planning only, approval required before implementation |
+| WP-05 group pairings and stable round-robin order | Complete; 12 December 2026 (PR #1, merge commit 47b1824) |
+| WP-06 court assignment and public upcoming games | Next; planning only, approval required before implementation |
 | UI design specification | Approved 11 December 2026 (decisions D9–D17 added); see docs/12-ui-design-spec.md |
 | Public deployment | Not started |
 
 WP-03 added GitHub OAuth through Auth.js v5, restricted organizer access to the configured GitHub username allowlist, and used JWT sessions with a reusable server-side authorization helper. Public access remains anonymous. The implementation uses the exact dependency pin `next-auth@5.0.0-beta.32` and did not change the database schema or migrations. Verification details and limitations are recorded in `docs/10-sprint-plan.md`.
 
-WP-04 was declared complete by the product owner on 12 December 2026. It delivered the organizer setup screen for teams, groups, and named courts with the approved UI design (Step A, ec0f6bb), a court-rename fix (4b92d23), and an authenticated organizer E2E suite with a fail-closed development database guard (4866be5). Step B automated verification passed on 11 December 2026: lint, typecheck, build, 101 unit tests including three database-gated checks on the development Neon branch, and the organizer E2E suite. Details and limitations are in `docs/10-sprint-plan.md`.
+WP-04 was declared complete by the product owner on 12 December 2026. It delivered the organizer setup screen for teams, groups, and named courts with the approved UI design (Step A, ec0f6bb), a court-rename fix (4b92d23), and an authenticated organizer E2E suite with a fail-closed development database guard (4866be5). Details and limitations are in `docs/10-sprint-plan.md`.
+
+WP-05 was merged on 12 December 2026. Starting the group stage now generates and stores all group matches in one transaction (circle-method round robin, Groups A and B interleaved), and an organizer-only page at `/organizer/group-matches` shows them by round, including byes for five-team groups. GitHub Actions now runs only the database-free E2E tests (`npm run test:e2e:ci`); the authenticated E2E suite remains local-only. See the WP-05 completion record in `docs/10-sprint-plan.md`.
 
 The approved Figma Make designs for the setup and group-matches screens are recorded in `docs/12-ui-design-spec.md`. Where that document differs from earlier visual decisions, it governs. Business rules are unchanged.
 
@@ -105,7 +108,7 @@ The `esbuild` and `fsevents` install scripts were explicitly approved for this p
 
 ## Next work package
 
-WP-05 — Group pairings and stable round-robin order — is next. Planning may start now; implementation requires explicit approval of the plan and the first prompt. See `docs/next-work-package.md`.
+WP-06 — Court assignment and public upcoming games — is next. Planning may start now; implementation requires explicit approval of the plan and the first prompt. See `docs/next-work-package.md`.
 
 ## Repository links
 

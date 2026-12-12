@@ -10,7 +10,8 @@
 - WP-02 is complete as of 6 November 2026.
 - WP-03 is complete as of 10 November 2026.
 - WP-04 is complete as of 12 December 2026, declared by the product owner. Commits: 4427cba (10 November 2026), b1ff6a2 (11 November 2026), ec0f6bb (Step A UI design, 11 December 2026), 4b92d23 (court-rename fix) and 4866be5 (authenticated organizer E2E and development database guard), both 11 December 2026. See the WP-04 completion record.
-- WP-05 is the next package. Planning may start; implementation requires explicit approval of the plan and the first prompt.
+- WP-05 is complete as of 12 December 2026, merged through pull request #1 (merge commit 47b1824). See the WP-05 completion record.
+- WP-06 is the next package. Planning may start; implementation requires explicit approval of the plan and the first prompt.
 - The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents. Decisions D9–D17 were added on 11 December 2026.
 - Each subsequent work package requires explicit approval before implementation.
 - Stay on the Free plan for now; reassess only if usage limits interfere.
@@ -32,7 +33,7 @@ The earlier estimate of 25–40 hours was inconsistent with the package breakdow
 | 4 — Hardening and launch | 27 November–3 December 2026 | WP-12 and fixes/rehearsal | 8–14 hours | Production readiness |
 | Total | Dates subject to actual velocity | WP-01–WP-12, including WP-02A | 52–83 hours | Tournament-ready MVP |
 
-Sprint 3 is the highest-load milestone and may need more than one calendar week. Reserve contingency before the tournament; no tournament date has been supplied. The initial target dates above have passed and are not updated. Sprint 1 closed on 12 December 2026 with WP-04; Sprint 1 velocity is to be reviewed before Sprint 2 dates are reset.
+Sprint 3 is the highest-load milestone and may need more than one calendar week. Reserve contingency before the tournament; no tournament date has been supplied. The initial target dates above have passed and are not updated. Sprint 1 closed on 12 December 2026 with WP-04; Sprint 2 started the same day with WP-05. Sprint 1 velocity is to be reviewed before Sprint 2 dates are reset.
 
 ## Sprint 1 — Foundation and tournament setup
 
@@ -133,8 +134,8 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-02 | Database schema and migrations | M | WP-01 | Complete; 6 November 2026 |
 | WP-03 | Organizer authentication and authorization | M | WP-02 | Complete; 10 November 2026 |
 | WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | Complete; 12 December 2026 (final commits 4b92d23, 4866be5) |
-| WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Next; planning only, approval required before implementation |
-| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | Not started; approval required |
+| WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Complete; 12 December 2026 (PR #1, merge commit 47b1824) |
+| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | Next; planning only, approval required before implementation |
 | WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started; approval required |
 | WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Not started; approval required |
 | WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Not started; approval required |
@@ -204,6 +205,21 @@ Completed on 12 December 2026, declared by the product owner.
 - Limitations: GitHub OAuth is not exercised by automated tests; a signed test session is used. No WCAG conformance claim is made.
 - Not recorded: actual effort, and a single completion commit SHA.
 
+### WP-05 completion record
+
+Completed on 12 December 2026 and merged through pull request #1 (merge commit 47b1824). Design decisions: D-28 in `docs/05-open-questions.md` (P2-06 resolved).
+
+- Commits on the branch: 86b0dfa "feat(groups): generate and persist round-robin pairings on group stage start (WP-05)", ace92a8 "fix(groups): fail loudly on missing group and expose badge text to screen readers (WP-05)", a32d16b "style(organizer): style navigation links as secondary buttons", and 08d670b "ci: run only database-free E2E tests in GitHub Actions".
+- Pairing generator in `src/tournament/pairings.ts`: circle method with a bye for odd groups, then A/B interleave by match index (Group A first). Any 5- or 6-team group produces 5 rounds.
+- `startGroupStage` in `src/tournament/setup.ts` now generates and persists all group matches in the same row-locked transaction as the stage change. It rejects existing group matches, updates the stage conditionally (only from setup), and throws if Group A or Group B is missing so the transaction rolls back. Readiness validation and authorization are unchanged. No schema, migration, or dependency change.
+- Organizer-only read-only view at `/organizer/group-matches` (loader `src/tournament/group-matches.ts`): rounds with match counts, team names, visible group letters (screen-reader text "Group" before the letter), byes derived at display time from stored matches, and empty, not-started, and loading states. The page requires organizer authorization and is dynamic.
+- Navigation links ("View group matches" and the links on the new page) use a reusable secondary link-button.
+- Verification before the follow-up fixes: lint, typecheck, and build passed; 113 unit tests passed including the database-gated start, duplicate-start, and rollback checks on the confirmed development Neon branch (the rollback test forces an insert failure with a temporary trigger created and removed by the test); 6 E2E tests passed, including the authenticated 390px setup, start, and view flow and the anonymous redirect for the new route. The follow-up fix run was reported as 109 passed with 4 database-gated checks skipped; the product owner was asked to re-run them with the development connection enabled.
+- CI change: GitHub Actions now runs `npm run test:e2e:ci` (missing-auth check plus database-free tests). The authenticated E2E suite stays local-only because it needs a fixture on the confirmed development Neon branch; the development-target guard is unchanged and CI has no database credentials.
+- Manual verification by the product owner was reported as passing. The exact splits (5+5, 5+6, 6+6) and viewports covered were not itemized.
+- Limitations: round and sequence order are display guidance only; no court assignment, scoring, standings, public pages, or reset regeneration exist yet. The match table has no unique pair constraint; duplicates are prevented by the row lock, the stage condition, and the existing-match check.
+- Not recorded: actual effort and the exact final test counts after the CI-split change.
+
 ## Rehearsal checklist
 
 - [ ] Create 12 teams, groups, and courts.
@@ -222,4 +238,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01, WP-02A, WP-02, WP-03, and WP-04 are complete. Next: plan WP-05 — Group pairings and stable round-robin order — using `docs/next-work-package.md`. Present the plan and the first Codex prompt for approval. No implementation is authorized by this status update.
+WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete. Next: plan WP-06 — Court assignment and public upcoming games — using `docs/next-work-package.md`. Present the plan with options and the first Codex prompt for approval. No implementation is authorized by this status update.

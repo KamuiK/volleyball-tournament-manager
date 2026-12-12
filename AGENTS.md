@@ -35,6 +35,8 @@ Before finishing a change:
 5. Run `npm run test:e2e` when UI behavior changes.
 6. Summarize changed files and manual verification steps.
 
+The authenticated E2E suite is local-only: it needs a fixture on the confirmed development Neon branch and refuses to start otherwise. GitHub Actions runs `npm run test:e2e:ci`, which covers only database-free tests. Never give CI database credentials or weaken the development-target guard.
+
 ## Commands
 
 ```bash
@@ -44,6 +46,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:e2e
+npm run test:e2e:ci
 npm run format
 ```
 
@@ -56,4 +59,4 @@ npm run format
 
 ## Current scope
 
-WP-01 repository foundation, WP-02A UI/UX design foundation, WP-02 database schema and migrations, and WP-03 organizer authentication and authorization are complete. WP-04 tournament setup (teams, groups, and courts) is in progress: a checkpoint and the WP-04-UI-A checkpoint are on main, and it is not complete until its outstanding verification is reviewed. Pairings, court assignment, scoring, standings, knockout progression, public updating, and resets remain in their later approval-gated work packages.
+WP-01 repository foundation, WP-02A UI/UX design foundation, WP-02 database schema and migrations, WP-03 organizer authentication and authorization, WP-04 tournament setup (teams, groups, and courts), and WP-05 group pairings and stable round-robin order (generated when the group stage starts, shown on an organizer-only page) are complete. WP-06 (court assignment and public upcoming games) is next and is planning only until its plan is approved. Scoring, standings, knockout progression, public updating, and resets remain in their later approval-gated work packages.
