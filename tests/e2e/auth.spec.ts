@@ -22,6 +22,9 @@ test("configured but anonymous organizer access is sent to login", async ({ page
   await expect(page).toHaveURL(/\/login\?callbackUrl=%2Forganizer/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create tournament" })).toHaveCount(0);
+
+  await page.goto("/organizer/group-matches");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
 });
 
 test("login controls are keyboard accessible and show safe feedback", async ({ page }) => {

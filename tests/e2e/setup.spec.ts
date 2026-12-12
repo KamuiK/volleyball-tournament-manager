@@ -7,22 +7,13 @@ async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
-test("authenticated organizer completes tournament setup at mobile width", async ({ browser, page }) => {
+test("authenticated organizer completes tournament setup at mobile width", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/organizer");
   await expect(page).toHaveURL(/\/login\?callbackUrl=/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-
-  const anonymousPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await anonymousPage.goto("/");
-  await expect(anonymousPage.getByRole("heading", { level: 1, name: "Volleyball Tournament Manager" })).toBeVisible();
-  await anonymousPage.goto("/organizer");
-  await expect(anonymousPage).toHaveURL(/\/login\?callbackUrl=/);
-  await anonymousPage.goto("/organizer/group-matches");
-  await expect(anonymousPage).toHaveURL(/\/login\?callbackUrl=/);
-  await anonymousPage.close();
 
   const sessionFile = test.info().config.metadata["wp04SessionFile"];
   if (typeof sessionFile !== "string") throw new Error("The test-only organizer session file is unavailable.");
