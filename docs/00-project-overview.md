@@ -1,6 +1,6 @@
 # Project overview and status
 
-Last updated: 11 December 2026
+Last updated: 12 December 2026
 
 ## Project
 
@@ -35,13 +35,14 @@ The application is English-only at launch. Public pages are read-only. Organizer
 | WP-02A UI/UX design foundation | Complete; 6 November 2026 |
 | WP-02 database schema and migrations | Complete; 6 November 2026 |
 | WP-03 organizer authentication and authorization | Complete; 10 November 2026 |
-| WP-04 tournament setup | In progress; Step A committed (ec0f6bb); Step B automated verification passed, changes uncommitted; completion pending commit and review |
+| WP-04 tournament setup | Complete; 12 December 2026 (commits 4427cba, b1ff6a2, ec0f6bb, 4b92d23, 4866be5) |
+| WP-05 group pairings and stable round-robin order | Next; planning only, approval required before implementation |
 | UI design specification | Approved 11 December 2026 (decisions D9–D17 added); see docs/12-ui-design-spec.md |
 | Public deployment | Not started |
 
 WP-03 added GitHub OAuth through Auth.js v5, restricted organizer access to the configured GitHub username allowlist, and used JWT sessions with a reusable server-side authorization helper. Public access remains anonymous. The implementation uses the exact dependency pin `next-auth@5.0.0-beta.32` and did not change the database schema or migrations. Verification details and limitations are recorded in `docs/10-sprint-plan.md`.
 
-WP-04 has checkpoints on main (4427cba, 10 November 2026; b1ff6a2, 11 November 2026) and the Step A commit ec0f6bb (11 December 2026), which applied the approved UI design to the setup screen. Step B automated verification passed on 11 December 2026: lint, typecheck, build, 101 unit tests including the three database-gated checks on the development Neon branch, and the authenticated organizer E2E suite. Those changes are not yet committed, so WP-04 is not marked complete. Details and limitations are in `docs/10-sprint-plan.md`.
+WP-04 was declared complete by the product owner on 12 December 2026. It delivered the organizer setup screen for teams, groups, and named courts with the approved UI design (Step A, ec0f6bb), a court-rename fix (4b92d23), and an authenticated organizer E2E suite with a fail-closed development database guard (4866be5). Step B automated verification passed on 11 December 2026: lint, typecheck, build, 101 unit tests including three database-gated checks on the development Neon branch, and the organizer E2E suite. Details and limitations are in `docs/10-sprint-plan.md`.
 
 The approved Figma Make designs for the setup and group-matches screens are recorded in `docs/12-ui-design-spec.md`. Where that document differs from earlier visual decisions, it governs. Business rules are unchanged.
 
@@ -104,7 +105,7 @@ The `esbuild` and `fsevents` install scripts were explicitly approved for this p
 
 ## Next work package
 
-WP-04 — Tournament setup: teams, groups, and courts — is in its close-out: commit and review the Step B changes, record their SHAs, then mark it complete. WP-05 and later packages require separate explicit approval. Group pairings and round-robin ordering belong to WP-05.
+WP-05 — Group pairings and stable round-robin order — is next. Planning may start now; implementation requires explicit approval of the plan and the first prompt. See `docs/next-work-package.md`.
 
 ## Repository links
 
