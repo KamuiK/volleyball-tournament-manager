@@ -41,7 +41,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
                 <ul className={styles.matchList} aria-label={`Round ${round.roundNumber} matches`}>
                   {round.matches.map((match) => <li className={styles.matchRow} key={match.id}>
                     <span className={styles.teams}><span>{match.homeTeamName}</span><span className={styles.vs}>vs</span><span>{match.awayTeamName}</span></span>
-                    <span className={`${styles.groupBadge} ${match.group === "Group B" ? styles.groupB : styles.groupA}`} aria-label={match.group}>{match.group === "Group B" ? "B" : "A"}</span>
+                    <span className={`${styles.groupBadge} ${match.group === "Group B" ? styles.groupB : styles.groupA}`}><span className="sr-only">Group </span>{match.group === "Group B" ? "B" : "A"}</span>
                   </li>)}
                 </ul>
                 {round.byes.map((bye) => <p key={`${bye.group}-${bye.teamName}`} className={styles.byeLine}><strong>{bye.group === "Group B" ? "B" : "A"}</strong><span>{bye.teamName} has a bye</span></p>)}

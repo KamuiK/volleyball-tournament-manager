@@ -28,8 +28,8 @@ describe("organizer group matches view", () => {
     expect(within(round).getByText("2 matches")).toBeInTheDocument();
     expect(within(round).getByText("Alpine")).toBeInTheDocument();
     expect(within(round).getByText("Bears")).toBeInTheDocument();
-    expect(within(round).getByText("A", { selector: "span" })).toBeInTheDocument();
-    expect(within(round).getByText("B", { selector: "span" })).toBeInTheDocument();
+    expect(within(round).getByText("A", { selector: "span:not(.sr-only)" })).toHaveTextContent("Group A");
+    expect(within(round).getByText("B", { selector: "span:not(.sr-only)" })).toHaveTextContent("Group B");
     expect(within(round).getByText("Eagles has a bye")).toBeInTheDocument();
     expect(within(round).getByText("Falcons has a bye")).toBeInTheDocument();
   });

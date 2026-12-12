@@ -207,6 +207,9 @@ export async function startGroupStage(): Promise<ActionResult> {
     const [updated] = await tx.update(tournaments).set({ currentStage: "groups", updatedAt: new Date() })
       .where(and(eq(tournaments.id, tournament.id), eq(tournaments.currentStage, "setup"))).returning({ id: tournaments.id });
     if (!updated) return failure(stageLockMessage);
+    if (!groupIds.has("Group A") || !groupIds.has("Group B")) {
+      throw new Error("Required tournament groups are missing.");
+    }
 
     let sequence = 1;
     for (const round of rounds) {
@@ -214,7 +217,7 @@ export async function startGroupStage(): Promise<ActionResult> {
         tournamentId: tournament.id,
         stage: "groups" as const,
         sequence: sequence++,
-        groupId: groupIds.get(match.group),
+        groupId: groupIds.get(match.group)!,
         roundNumber: round.roundNumber,
         homeTeamId: match.home.id,
         awayTeamId: match.away.id
