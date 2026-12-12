@@ -20,6 +20,10 @@ export function Button({ variant = "secondary", className = "", children, ...pro
   return <button className={`button button--${variant} ${className}`.trim()} {...props}>{children}</button>;
 }
 
+export function LinkButton({ href, children }: { href: string; children: ReactNode }) {
+  return <Link className="button button--secondary button-link" href={href}>{children}</Link>;
+}
+
 export function IconButton({ label, tooltip, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; tooltip: string; children: ReactNode }) {
   return <button className="icon-button has-tooltip" type="button" aria-label={label} data-tooltip={tooltip} {...props}>{children}</button>;
 }
@@ -94,7 +98,7 @@ export function ReadinessPanel({
     <ul className="check-list">{items.map((item) => <li key={item.label}><span className={item.ok ? "check-list__ok" : "check-list__blocked"}><UiIcon name={item.ok ? "check" : "alert"} size={16} /></span><span><strong>{item.label}</strong><small>{item.ok ? "Complete" : "Required before start"}</small></span></li>)}</ul>
     {blockers.length > 0 && !started && <ul className="readiness-blockers" aria-label="Start group stage blockers">{blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul>}
     <div className="start-area">
-      {started ? <><h3>Group stage is underway</h3><p>Team names and group assignments are read-only.</p><Link href="/organizer/group-matches">View group matches</Link></> : <><h3>Start group stage</h3><p>This creates group matches and locks team names and group assignments.</p>
+      {started ? <><h3>Group stage is underway</h3><p>Team names and group assignments are read-only.</p><LinkButton href="/organizer/group-matches">View group matches</LinkButton></> : <><h3>Start group stage</h3><p>This creates group matches and locks team names and group assignments.</p>
         {pendingWrites && <InlineMessage id="start-writes-pending">Wait for setup changes to finish saving before starting.</InlineMessage>}
         {dirtyNameDrafts && <InlineMessage id="start-dirty-names">Save or discard team and court name edits before starting the group stage.</InlineMessage>}
         <Button variant="primary" className="button--full" type="button" disabled={blockers.length > 0 || !allChangesSaved || startPending || startSubmitted} onClick={onStart}>{startPending ? "Starting…" : "Start group stage"}</Button>

@@ -633,6 +633,8 @@ describe("organizer setup local state", () => {
     expect(screen.getByLabelText("Delete Court 1")).toBeEnabled();
     expect(screen.getByText("Group stage started")).toBeInTheDocument();
     expect(document.querySelector(".ready-mark")).toHaveClass("ready-mark--success");
+    expect(screen.getByRole("link", { name: "View group matches" })).toHaveAttribute("href", "/organizer/group-matches");
+    expect(screen.getByRole("link", { name: "View group matches" })).toHaveClass("button", "button--secondary", "button-link");
 
     fireEvent.change(court, { target: { value: "Court renamed after start" } });
     fireEvent.keyDown(court, { key: "Enter", code: "Enter", charCode: 13 });

@@ -40,6 +40,10 @@ describe("organizer group matches view", () => {
     const { rerender } = render(<GroupMatchesView data={notStarted} />);
     expect(screen.getByRole("heading", { name: "Group stage not started" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Round 1 matches" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to tournament setup" })).toHaveAttribute("href", "/organizer");
+    expect(screen.getByRole("link", { name: "Tournament setup" })).toHaveAttribute("href", "/organizer");
+    expect(screen.getByRole("link", { name: "Go to tournament setup" })).toHaveClass("button", "button--secondary", "button-link");
+    expect(screen.getByRole("link", { name: "Tournament setup" })).toHaveClass("button", "button--secondary", "button-link");
     rerender(<GroupMatchesView data={empty} />);
     expect(screen.getByRole("heading", { name: "No group matches available" })).toBeInTheDocument();
   });
@@ -47,6 +51,7 @@ describe("organizer group matches view", () => {
   it("shows a no-current-tournament state", () => {
     render(<GroupMatchesView data={null} />);
     expect(screen.getByRole("heading", { name: "No current tournament" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Go to tournament setup" })[0]).toHaveAttribute("href", "/organizer");
+    expect(screen.getByRole("link", { name: "Go to tournament setup" })).toHaveAttribute("href", "/organizer");
+    expect(screen.getByRole("link", { name: "Go to tournament setup" })).toHaveClass("button", "button--secondary", "button-link");
   });
 });

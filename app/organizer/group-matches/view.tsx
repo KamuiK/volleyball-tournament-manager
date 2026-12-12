@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { signOutOrganizer } from "@/app/login/actions";
-import { Badge, IconButton, UiIcon } from "@/app/organizer/setup-ui";
+import { Badge, IconButton, LinkButton, UiIcon } from "@/app/organizer/setup-ui";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 import styles from "./group-matches.module.css";
 
@@ -10,7 +9,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
   if (!data) {
     return <main className="setup-main"><div className="setup-shell">
       <header className="page-head"><div><p className="page-head__eyebrow">Group matches</p><h1>No current tournament</h1><p>Create a tournament and complete setup to see group matches.</p></div></header>
-      <div className="workspace"><p className="empty-copy"><Link href="/organizer">Go to tournament setup</Link></p></div>
+      <div className="workspace"><p className="empty-copy"><LinkButton href="/organizer">Go to tournament setup</LinkButton></p></div>
     </div></main>;
   }
 
@@ -30,7 +29,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
         <div className="workspace__main">
           {!started ? <section className="plain-section" aria-labelledby="not-started-heading">
             <div className="section-head"><div className="section-head__copy"><h2 id="not-started-heading">Group stage not started</h2><p>Start the group stage from tournament setup to create and view persisted pairings.</p></div></div>
-            <p className="empty-copy"><Link href="/organizer">Go to tournament setup</Link></p>
+            <p className="empty-copy"><LinkButton href="/organizer">Go to tournament setup</LinkButton></p>
           </section> : data.rounds.length === 0 ? <section className="plain-section" aria-labelledby="matches-empty-heading">
             <div className="section-head"><div className="section-head__copy"><h2 id="matches-empty-heading">No group matches available</h2><p>The group stage has started, but no persisted group matches were found.</p></div></div>
           </section> : <section className="plain-section" aria-labelledby="rounds-heading">
@@ -49,7 +48,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
             </div>
           </section>}
         </div>
-        <aside className={styles.rulesPanel} aria-label="Group match rules"><h2>Group match order</h2><p>Each team plays every other team in its group once. Round and sequence order do not restrict when matches are played.</p><Link href="/organizer">Tournament setup</Link></aside>
+        <aside className={styles.rulesPanel} aria-label="Group match rules"><h2>Group match order</h2><p>Each team plays every other team in its group once. Round and sequence order do not restrict when matches are played.</p><LinkButton href="/organizer">Tournament setup</LinkButton></aside>
       </div>
     </div>
   </main>;
