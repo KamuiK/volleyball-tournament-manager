@@ -80,6 +80,8 @@ npm run dev
 
 Automated tests use mocked sessions and do not require OAuth credentials. Never put real secrets or personal allowlist values in tracked files. Provider credentials and GitHub callback behavior require a separate manual local check.
 
+CI runs only the missing-auth and database-free public and anonymous E2E smoke tests. The authenticated setup E2E suite (`npm run test:e2e`) is local-only because its isolated fixture requires the confirmed development Neon branch; CI does not receive database secrets.
+
 Run linting and tests:
 
 ```bash

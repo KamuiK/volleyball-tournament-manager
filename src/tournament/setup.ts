@@ -1,7 +1,8 @@
 import "server-only";
-import { and, eq, getTableColumns, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db, type Database } from "@/src/db";
-import { courtAssignments, courts, groups, teamGroups, teams, tournaments } from "@/src/db/schema";
+import { courtAssignments, courts, groups, matches, teamGroups, teams, tournaments } from "@/src/db/schema";
+import { generateRoundRobinRounds, interleaveGroupRounds } from "@/src/tournament/pairings";
 import { normalizeName, validateStartReadiness } from "@/src/tournament/setup-validation";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -49,7 +50,8 @@ export async function loadSetup() {
     db.select().from(groups).where(eq(groups.tournamentId, tournament.id)),
     db.select({ id: teams.id, name: teams.name, groupId: teamGroups.groupId, groupLabel: groups.label })
       .from(teams).leftJoin(teamGroups, eq(teamGroups.teamId, teams.id)).leftJoin(groups, eq(teamGroups.groupId, groups.id))
-      .where(eq(teams.tournamentId, tournament.id)),
+      .where(eq(teams.tournamentId, tournament.id))
+      .orderBy(asc(teams.createdAt), asc(teams.id)),
     db.select({
       ...getTableColumns(courts),
       hasActiveAssignment: sql<boolean>`exists (select 1 from ${courtAssignments} where ${courtAssignments.courtId} = ${courts.id} and ${courtAssignments.releasedAt} is null)`.as("hasActiveAssignment")
@@ -163,6 +165,10 @@ export async function deleteCourt(courtId: string): Promise<ActionResult> {
 
 export async function startGroupStage(): Promise<ActionResult> {
   return withLockedTournament(async (tx, tournament) => {
+    const [existingMatch] = await tx.select({ id: matches.id }).from(matches)
+      .where(and(eq(matches.tournamentId, tournament.id), eq(matches.stage, "groups"))).limit(1);
+    if (existingMatch) return failure("Group matches already exist for this tournament. Reload the organizer page.");
+
     const [counts] = await tx.select({
       teamCount: sql<number>`count(distinct ${teams.id})::int`,
       assignedTeamCount: sql<number>`count(distinct ${teamGroups.teamId})::int`,
@@ -180,10 +186,43 @@ export async function startGroupStage(): Promise<ActionResult> {
       courtCount: courtCount?.count ?? 0
     });
     if (issue) return failure(issue.message);
+
+    const groupTeams = await tx.select({
+      id: teams.id,
+      name: teams.name,
+      groupId: teamGroups.groupId,
+      groupLabel: groups.label
+    }).from(teams)
+      .innerJoin(teamGroups, eq(teamGroups.teamId, teams.id))
+      .innerJoin(groups, eq(groups.id, teamGroups.groupId))
+      .where(eq(teams.tournamentId, tournament.id))
+      .orderBy(asc(teams.createdAt), asc(teams.id));
+    const groupIds = new Map((await tx.select({ id: groups.id, label: groups.label })
+      .from(groups).where(eq(groups.tournamentId, tournament.id)))
+      .map((group) => [group.label, group.id] as const));
+    const teamsA = groupTeams.filter((team) => team.groupLabel === "Group A");
+    const teamsB = groupTeams.filter((team) => team.groupLabel === "Group B");
+    const rounds = interleaveGroupRounds(generateRoundRobinRounds(teamsA), generateRoundRobinRounds(teamsB));
+
     const [updated] = await tx.update(tournaments).set({ currentStage: "groups", updatedAt: new Date() })
       .where(and(eq(tournaments.id, tournament.id), eq(tournaments.currentStage, "setup"))).returning({ id: tournaments.id });
-    return updated
-      ? { ok: true, message: "Group stage started. Team and group setup is now locked." }
-      : failure(stageLockMessage);
+    if (!updated) return failure(stageLockMessage);
+    if (!groupIds.has("Group A") || !groupIds.has("Group B")) {
+      throw new Error("Required tournament groups are missing.");
+    }
+
+    let sequence = 1;
+    for (const round of rounds) {
+      await tx.insert(matches).values(round.matches.map((match) => ({
+        tournamentId: tournament.id,
+        stage: "groups" as const,
+        sequence: sequence++,
+        groupId: groupIds.get(match.group)!,
+        roundNumber: round.roundNumber,
+        homeTeamId: match.home.id,
+        awayTeamId: match.away.id
+      })));
+    }
+    return { ok: true, message: "Group stage started. Group matches are ready, and team and group setup is now locked." };
   });
 }

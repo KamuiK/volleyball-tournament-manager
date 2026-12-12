@@ -300,6 +300,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--co
 .button--danger { color: var(--color-surface); border-color: var(--color-danger); background: var(--color-danger); }
 .button--small { min-height: var(--setup-small-button-height); padding: var(--setup-small-button-padding-block) var(--setup-small-button-padding-inline); font-size: var(--font-size-caption); }
 .button--full { width: 100%; min-height: var(--setup-full-button-height); font-size: var(--font-size-body); }
+.button-link { text-decoration: none; }
+.button--secondary.button-link, .button--secondary.button-link:visited { color: var(--color-text); }
 .button:disabled, .icon-button:disabled { color: var(--color-text-disabled); border-color: var(--color-border); background: var(--color-surface-raised); cursor: not-allowed; }
 .icon-button { position: relative; display: grid; width: var(--setup-icon-size); height: var(--setup-icon-size); padding: 0; place-items: center; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-input); color: var(--color-text-secondary); background: transparent; cursor: pointer; }
 .icon-button:not(:disabled):hover { color: var(--color-danger); border-color: var(--color-border); background: var(--color-danger-soft); }

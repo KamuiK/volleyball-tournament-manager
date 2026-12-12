@@ -7,20 +7,13 @@ async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
-test("authenticated organizer completes tournament setup at mobile width", async ({ browser, page }) => {
+test("authenticated organizer completes tournament setup at mobile width", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/organizer");
   await expect(page).toHaveURL(/\/login\?callbackUrl=/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-
-  const anonymousPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await anonymousPage.goto("/");
-  await expect(anonymousPage.getByRole("heading", { level: 1, name: "Volleyball Tournament Manager" })).toBeVisible();
-  await anonymousPage.goto("/organizer");
-  await expect(anonymousPage).toHaveURL(/\/login\?callbackUrl=/);
-  await anonymousPage.close();
 
   const sessionFile = test.info().config.metadata["wp04SessionFile"];
   if (typeof sessionFile !== "string") throw new Error("The test-only organizer session file is unavailable.");
@@ -46,14 +39,16 @@ test("authenticated organizer completes tournament setup at mobile width", async
     await expect(newTeamName).toHaveValue("");
   }
   await expect(page.locator(".team-row")).toHaveCount(10);
-  await expect(page.getByText(`Assign ${names[0]}, ${names[1]}, ${names[2]}, and 7 more teams to Group A or Group B.`)).toBeVisible();
+  const setupListNames = await page.locator(".team-row input[name='name']").evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  await expect(page.getByText(`Assign ${setupListNames[0]}, ${setupListNames[1]}, ${setupListNames[2]}, and 7 more teams to Group A or Group B.`)).toBeVisible();
 
-  const renamedTeam = `${names[0]} Edited`;
   const firstTeamInput = page.getByLabel("Team name").nth(0);
+  const originalFirstTeamName = await firstTeamInput.inputValue();
+  const renamedTeam = `${originalFirstTeamName} Edited`;
   await firstTeamInput.fill(renamedTeam);
   await firstTeamInput.press("Enter");
   await expect(page.locator(".team-row").nth(0).locator(".team-row__state")).toContainText("Saved");
-  names[0] = renamedTeam;
+  names[names.indexOf(originalFirstTeamName)] = renamedTeam;
 
   const newCourtName = page.getByLabel("New court name");
   await newCourtName.fill("Court E2E");
@@ -72,6 +67,12 @@ test("authenticated organizer completes tournament setup at mobile width", async
     await group.selectOption(index < 5 ? "Group A" : "Group B");
     await expect(group).toBeEnabled();
   }
+  const firstTeamInGroup = async (group: string) => page.locator(".team-row").evaluateAll((rows, groupLabel) => {
+    const row = rows.find((item) => item.querySelector("select")?.value === groupLabel);
+    return row?.querySelector<HTMLInputElement>("input[name='name']")?.value;
+  }, group);
+  const firstGroupATeam = await firstTeamInGroup("Group A");
+  const firstGroupBTeam = await firstTeamInGroup("Group B");
 
   await expect(page.getByRole("heading", { name: "Ready to start" })).toBeVisible();
   await expect(page.getByText("All 10 teams assigned")).toBeVisible();
@@ -90,5 +91,14 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await courtAfterStart.fill("Court E2E After Start");
   await courtAfterStart.press("Enter");
   await expect(page.locator(".court-row").nth(0).locator(".court-row__state")).toContainText("Saved");
+  await expectNoHorizontalOverflow(page);
+
+  await page.getByRole("link", { name: "View group matches" }).click();
+  await expect(page).toHaveURL(/\/organizer\/group-matches$/);
+  await expect(page.getByRole("heading", { name: "Rounds" })).toBeVisible();
+  const firstRound = page.getByRole("region", { name: "Round 1" });
+  await expect(firstRound.getByText("4 matches")).toBeVisible();
+  await expect(page.getByText(`${firstGroupATeam} has a bye`)).toBeVisible();
+  await expect(page.getByText(`${firstGroupBTeam} has a bye`)).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
