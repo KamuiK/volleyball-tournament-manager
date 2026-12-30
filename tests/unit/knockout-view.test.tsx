@@ -7,11 +7,10 @@ const { refresh, requireOrganizer, loadPublic, saveGroup, saveKnockout, startFin
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer }));
 vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
-vi.mock("@/src/tournament/knockout", () => ({ loadPublicBracket: loadPublic }));
+vi.mock("@/src/tournament/public-data", () => ({ tryLoadPublicSnapshot: loadPublic }));
 vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: saveGroup, saveKnockoutResultAction: saveKnockout, startFinalStageAction: startFinal, saveForfeitAction: saveForfeit, setThirdPlaceAction: setThirdPlace, finalizeTournamentAction: finalize }));
 
 import BracketPage, { dynamic as bracketDynamic } from "@/app/bracket/page";
-import BracketError from "@/app/bracket/error";
 import BracketLoading from "@/app/bracket/loading";
 import { KnockoutView } from "@/app/organizer/matches/knockout";
 import { buildBracket } from "@/src/tournament/bracket";
@@ -212,7 +211,7 @@ describe("knockout result entry", () => {
 describe("public bracket page", () => {
   it("shows slots, results, and the winner without login or controls", async () => {
     const match = { stage: "semifinals" as const, resultType: "normal" as const, homeTeamId: "1", homeTeamName: "Alpine", awayTeamId: "2", awayTeamName: "Bears", winnerTeamId: "2", sets: score([21, 15], [15, 21], [9, 11]) };
-    loadPublic.mockResolvedValue({ tournamentName: "Summer Cup", ...buildBracket([match], false), placements: { finalized: false, thirdPlaceEnabled: false, rows: [{ place: 1, joint: false, teamName: null }], differences: null } });
+    loadPublic.mockResolvedValue({ checkedAt: new Date().toISOString(), tournament: { name: "Summer Cup", stage: "semifinals" }, data: { tournamentName: "Summer Cup", ...buildBracket([match], false), placements: { finalized: false, thirdPlaceEnabled: false, rows: [{ place: 1, joint: false, teamName: null }], differences: null } } });
     render(await BracketPage());
     expect(bracketDynamic).toBe("force-dynamic");
     expect(requireOrganizer).not.toHaveBeenCalled();
@@ -221,16 +220,19 @@ describe("public bracket page", () => {
     expect(within(first).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["A1Alpine", "B2BearsWinner"]);
     expect(screen.getByRole("article", { name: "Semifinal 2" })).toHaveTextContent("No result yet");
     expect(within(screen.getByRole("article", { name: "Final" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Winner of semifinal 1Bears", "Winner of semifinal 2To be determined"]);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(loadPublic).toHaveBeenCalledExactlyOnceWith("bracket");
+    expect(screen.getAllByRole("button").map((item) => item.textContent)).toEqual(["Refresh"]);
   });
 
   it("has missing, loading, and error states", async () => {
-    loadPublic.mockResolvedValue(null);
-    const { rerender } = render(await BracketPage());
+    loadPublic.mockResolvedValueOnce({ checkedAt: new Date().toISOString(), tournament: null, data: null });
+    const { rerender, unmount } = render(await BracketPage());
     expect(screen.getByText("There is no current tournament.")).toBeInTheDocument();
     rerender(<BracketLoading />);
     expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "true");
-    rerender(<BracketError />);
-    expect(screen.getByRole("alert")).toHaveTextContent("The bracket could not be loaded.");
+    unmount();
+    loadPublic.mockResolvedValue(null);
+    render(await BracketPage());
+    expect(screen.getByRole("alert")).toHaveTextContent("This page could not be loaded.");
   });
 });

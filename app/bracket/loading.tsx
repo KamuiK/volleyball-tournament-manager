@@ -1,6 +1,5 @@
-import { RowState } from "@/app/organizer/setup-ui";
-import { BracketShell } from "./view";
+import { PublicLoading } from "@/app/_public/shell";
 
 export default function BracketLoading() {
-  return <BracketShell busy><RowState state="loading">Loading bracket…</RowState></BracketShell>;
+  return <PublicLoading section="bracket" />;
 }

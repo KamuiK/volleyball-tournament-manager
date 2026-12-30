@@ -238,7 +238,7 @@ test("authenticated organizer completes tournament setup at mobile width", async
   const publicFinal = publicPage.getByRole("article", { name: "Final", exact: true });
   await expect(publicFinal).toContainText("2–0 (21–19, 21–3)");
   await expect(publicFinal.getByText("Winner", { exact: true })).toBeVisible();
-  await expect(publicPage.getByRole("button")).toHaveCount(0);
+  await expect(publicPage.getByRole("button")).toHaveText(["Refresh"]);
   await expectNoHorizontalOverflow(publicPage);
 
   // WP-10: enable and forfeit the third-place match, correct the forfeit, discard the match, and finalize.
@@ -273,6 +273,23 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await publicPage.reload();
   await expect(publicPage.getByRole("list", { name: "Placements" }).getByRole("listitem")).toHaveCount(4);
   await expect(publicPage.getByText("Provisional", { exact: true })).toHaveCount(0);
+  await expectNoHorizontalOverflow(publicPage);
+
+  // WP-11: every public page works without login and shows the finalized tournament.
+  await expect(publicPage.getByText(/regular checks have stopped/)).toBeVisible();
+  await publicPage.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(publicPage.getByRole("list", { name: "Latest results" }).getByRole("listitem")).toHaveCount(5);
+  await expect(publicPage.getByRole("list", { name: "Placements" }).getByRole("listitem")).toHaveCount(4);
+  await expectNoHorizontalOverflow(publicPage);
+  await publicPage.getByRole("link", { name: "Groups", exact: true }).click();
+  await expect(publicPage.getByRole("list", { name: "Group A teams" }).getByRole("listitem")).toHaveCount(5);
+  await expectNoHorizontalOverflow(publicPage);
+  await publicPage.getByRole("link", { name: "Matches", exact: true }).click();
+  await expect(publicPage.getByRole("list", { name: "Round 1 matches" }).getByRole("listitem")).toHaveCount(4);
+  await expect(publicPage.getByRole("list", { name: "Knockout matches" }).getByRole("listitem")).toHaveCount(3);
+  await publicPage.getByRole("button", { name: "Refresh" }).click();
+  await expect(publicPage.getByRole("button", { name: "Refresh" })).toBeVisible();
+  await expect(publicPage.getByText(/latest check failed/)).toHaveCount(0);
   await expectNoHorizontalOverflow(publicPage);
   await spectator.close();
 });

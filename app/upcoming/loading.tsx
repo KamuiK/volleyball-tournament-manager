@@ -1,6 +1,5 @@
-import { RowState } from "@/app/organizer/setup-ui";
-import { UpcomingShell } from "./view";
+import { PublicLoading } from "@/app/_public/shell";
 
 export default function UpcomingGamesLoading() {
-  return <UpcomingShell busy><RowState state="loading">Loading games…</RowState></UpcomingShell>;
+  return <PublicLoading section="upcoming" />;
 }

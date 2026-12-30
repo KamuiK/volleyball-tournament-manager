@@ -1,6 +1,5 @@
-import { RowState } from "@/app/organizer/setup-ui";
-import { StandingsShell } from "./view";
+import { PublicLoading } from "@/app/_public/shell";
 
 export default function StandingsLoading() {
-  return <StandingsShell busy><RowState state="loading">Loading standings…</RowState></StandingsShell>;
+  return <PublicLoading section="standings" />;
 }
