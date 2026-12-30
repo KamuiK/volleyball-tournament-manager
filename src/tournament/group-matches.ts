@@ -1,29 +1,31 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { db } from "@/src/db";
+import { db, type Database } from "@/src/db";
 import { courtAssignments, courts, groups, matches, matchSets, teamGroups, teams, tournaments } from "@/src/db/schema";
 import { loadCourtAvailability } from "@/src/tournament/court-availability";
 import { loadGroupTables } from "@/src/tournament/group-tables";
 import { getQualificationTie, getSemifinalStatus } from "@/src/tournament/qualification";
+import type { Transaction } from "@/src/tournament/setup";
 
-export async function loadGroupMatches() {
+/** Pass a transaction to read everything from one snapshot. */
+export async function loadGroupMatches(executor: Database | Transaction = db) {
   const homeTeams = alias(teams, "home_team");
   const awayTeams = alias(teams, "away_team");
   const courtAssignmentCourts = alias(courts, "match_assignment_court");
   const firstSets = alias(matchSets, "first_set");
   const secondSets = alias(matchSets, "second_set");
-  const [tournament] = await db.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
+  const [tournament] = await executor.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
   if (!tournament) return null;
 
   const [groupRows, teamRows, matchRows, courtRows, groupTables] = await Promise.all([
-    db.select({ id: groups.id, label: groups.label }).from(groups).where(eq(groups.tournamentId, tournament.id)).orderBy(asc(groups.label)),
-    db.select({ id: teams.id, name: teams.name, groupId: teamGroups.groupId, groupLabel: groups.label })
+    executor.select({ id: groups.id, label: groups.label }).from(groups).where(eq(groups.tournamentId, tournament.id)).orderBy(asc(groups.label)),
+    executor.select({ id: teams.id, name: teams.name, groupId: teamGroups.groupId, groupLabel: groups.label })
       .from(teams).innerJoin(teamGroups, eq(teamGroups.teamId, teams.id))
       .innerJoin(groups, eq(groups.id, teamGroups.groupId))
       .where(eq(teams.tournamentId, tournament.id))
       .orderBy(asc(teams.createdAt), asc(teams.id)),
-    db.select({
+    executor.select({
       id: matches.id,
       sequence: matches.sequence,
       roundNumber: matches.roundNumber,
@@ -49,8 +51,8 @@ export async function loadGroupMatches() {
       .leftJoin(courtAssignmentCourts, eq(courtAssignmentCourts.id, courtAssignments.courtId))
       .where(and(eq(matches.tournamentId, tournament.id), eq(matches.stage, "groups")))
       .orderBy(asc(matches.roundNumber), asc(matches.sequence)),
-    loadCourtAvailability(tournament.id),
-    loadGroupTables(db, tournament.id)
+    loadCourtAvailability(tournament.id, executor),
+    loadGroupTables(executor, tournament.id)
   ]);
 
   const savedSets = (match: (typeof matchRows)[number]) =>

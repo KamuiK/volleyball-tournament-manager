@@ -18,6 +18,7 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-09 knockout matches on confir
     const { assignMatchToCourt, moveMatchToCourt, removeMatchAssignment } = await import("@/src/tournament/court-assignments");
     const { loadKnockout, loadPublicBracket, saveKnockoutResult, startFinalStage } = await import("@/src/tournament/knockout");
     const { loadUpcomingGames } = await import("@/src/tournament/upcoming-games");
+    const { loadPublicSnapshot } = await import("@/src/tournament/public-data");
     closePool = closeDatabasePoolForTests;
 
     const name = `WP09 isolated ${randomUUID()}`;
@@ -71,7 +72,15 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-09 knockout matches on confir
         name: "Final", home: { slot: "Winner of semifinal 1", teamName: "WP09 B2" }, away: { slot: "Winner of semifinal 2", teamName: "WP09 B1" },
         winner: "home", sets: score([21, 15], [21, 19]), forfeit: false
       });
-      for (const id of [tournamentId, finalId, sf1, b2]) expect(JSON.stringify(bracket)).not.toContain(id);
+      // WP-11: the public snapshots, read in their read-only transaction.
+      const home = await loadPublicSnapshot("home");
+      expect(home).toMatchObject({ tournament: { name, stage: "final_stage" }, data: { games: [], placements: null } });
+      expect(home.data?.recentResults.map((match) => [match.group, match.homeTeamName, match.sets])).toEqual([
+        ["Final", "WP09 B2", score([21, 15], [21, 19])], ["Semifinal", "WP09 B1", score([21, 15], [23, 22])], ["Semifinal", "WP09 A1", score([15, 21], [20, 22])]
+      ]);
+      const publicMatches = await loadPublicSnapshot("matches");
+      expect(publicMatches.data?.knockout.map((match) => [match.group, match.courtName])).toEqual([["Semifinal 1", null], ["Semifinal 2", null], ["Final", null]]);
+      for (const id of [tournamentId, finalId, sf1, b2]) expect(JSON.stringify([bracket, home, publicMatches])).not.toContain(id);
     } finally {
       if (fixtureCreated) await query`delete from tournaments where id = ${tournamentId} and name = ${name}`;
     }

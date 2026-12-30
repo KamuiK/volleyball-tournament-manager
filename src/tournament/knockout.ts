@@ -160,14 +160,14 @@ export async function finalizeTournament(confirmed: ConfirmedPlacement[]): Promi
   }, false, "final_stage", "The tournament can be finalized only from the final stage.");
 }
 
-async function loadCurrentKnockout() {
-  const [tournament] = await db.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
-  return tournament ? { tournament, matches: await loadKnockoutMatches(db, tournament.id) } : null;
+async function loadCurrentKnockout(executor: Database | Transaction) {
+  const [tournament] = await executor.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
+  return tournament ? { tournament, matches: await loadKnockoutMatches(executor, tournament.id) } : null;
 }
 
-/** Organizer data for the knockout page. */
-export async function loadKnockout() {
-  const current = await loadCurrentKnockout();
+/** Organizer data for the knockout page. Pass a transaction to read everything from one snapshot. */
+export async function loadKnockout(executor: Database | Transaction = db) {
+  const current = await loadCurrentKnockout(executor);
   if (!current) return null;
   const { tournament } = current;
   const toRow = (match: KnockoutMatch, label: string, name: string) => ({
@@ -191,13 +191,13 @@ export async function loadKnockout() {
     placements: getPlacements(current.matches, tournament.thirdPlaceEnabled),
     finalStatus: getFinalStatus(current.matches),
     bracket: buildBracket(current.matches, tournament.thirdPlaceEnabled),
-    courts: await loadCourtAvailability(tournament.id)
+    courts: await loadCourtAvailability(tournament.id, executor)
   };
 }
 
 /** Public data: the bracket and placements of the current tournament. Never add internal IDs here. */
-export async function loadPublicBracket() {
-  const current = await loadCurrentKnockout();
+export async function loadPublicBracket(executor: Database | Transaction = db) {
+  const current = await loadCurrentKnockout(executor);
   if (!current) return null;
   const { tournament } = current;
   const { rows, differences } = getPlacements(current.matches, tournament.thirdPlaceEnabled);

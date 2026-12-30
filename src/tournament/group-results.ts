@@ -1,10 +1,11 @@
 import "server-only";
+import { db, type Database } from "@/src/db";
 import { loadGroupMatches } from "@/src/tournament/group-matches";
 import { validateGroupScore } from "@/src/tournament/group-scoring";
 import { storeMatchResult } from "@/src/tournament/match-results";
 import { getClearedLotNotice } from "@/src/tournament/qualification";
 import { clearObsoleteLotOutcomes } from "@/src/tournament/semifinals";
-import { withLockedTournament, type ActionResult } from "@/src/tournament/setup";
+import { withLockedTournament, type ActionResult, type Transaction } from "@/src/tournament/setup";
 
 const failure = (message: string): ActionResult => ({ ok: false, message });
 
@@ -25,9 +26,10 @@ export async function saveGroupResult(matchId: string, scoreValue: unknown, repl
 }
 
 /** Public data: standings and completed group results of the current tournament. Never add internal IDs here. */
-export async function loadPublicStandings() {
-  const data = await loadGroupMatches();
+export async function loadPublicStandings(executor: Database | Transaction = db) {
+  const data = await loadGroupMatches(executor);
   if (!data) return null;
+  const started = data.tournament.currentStage !== "setup";
   const completed = data.rounds.flatMap((round) => round.matches.flatMap((match) => match.sets ? [{
     group: match.group,
     roundNumber: round.roundNumber,
@@ -38,8 +40,9 @@ export async function loadPublicStandings() {
   }] : []));
   return {
     tournamentName: data.tournament.name,
-    started: data.tournament.currentStage !== "setup",
-    groups: data.standings.map(({ group, provisional, rows }) => ({
+    started,
+    // Teams and groups can still change during preparation, so they are not published yet.
+    groups: (started ? data.standings : []).map(({ group, provisional, rows }) => ({
       group,
       provisional,
       rows: rows.map((row) => ({
