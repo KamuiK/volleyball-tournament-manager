@@ -8,7 +8,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 test("authenticated organizer completes tournament setup at mobile width", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/organizer");
@@ -162,5 +162,45 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expect(firstMatch).toContainText("1–1 draw 21–15, 20–21");
   await publicPage.reload();
   await expect(publicResults.first()).toContainText("1–1 (21–15, 20–21)");
+
+  // WP-08: draws leave three Group A teams tied for rank 2; in Group B the team listed first always wins.
+  const semifinals = page.getByRole("region", { name: "Semifinals", exact: true });
+  await expect(semifinals.getByRole("button", { name: "Start semifinals" })).toBeDisabled();
+  await expect(semifinals.getByText("Group A: 9 of 10 matches have no result.")).toBeVisible();
+  const openResults = page.getByRole("button", { name: /^Enter result/ });
+  for (let remaining = 19; remaining > 0; remaining--) {
+    await expect(openResults).toHaveCount(remaining);
+    const label = await openResults.first().getAttribute("aria-label");
+    const [home, away] = label!.replace("Enter result for ", "").split(" vs ").map((name) => names.indexOf(name)) as [number, number];
+    await openResults.first().click();
+    const form = page.getByRole("form", { name: /^Result for/ });
+    const values = home < 5 ? ["21", "20", "20", "21"] : home < away ? ["21", "10", "21", "10"] : ["10", "21", "10", "21"];
+    for (const [index, value] of values.entries()) await form.getByRole("textbox").nth(index).fill(value);
+    await form.getByRole("button", { name: "Save result" }).click();
+    await expect(form).toHaveCount(0);
+  }
+  const tie = semifinals.getByRole("region", { name: "Group A: tie for ranks 2 to 4" });
+  await expect(tie.getByText("Lots needed")).toBeVisible();
+  await expect(semifinals.getByRole("button", { name: "Start semifinals" })).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
+  const tiedNames = (await tie.getByLabel("Rank 2").locator("option:not([disabled])").allTextContents());
+  expect(tiedNames).toHaveLength(3);
+  const drawnOrder = [...tiedNames].reverse();
+  for (const [index, name] of drawnOrder.entries()) await tie.getByLabel(`Rank ${index + 2}`).selectOption({ label: name });
+  await tie.getByRole("button", { name: "Save lot outcome" }).click();
+  await expect(tie.getByText("Lots recorded")).toBeVisible();
+  await expect(tie.getByRole("listitem")).toHaveText(drawnOrder);
+  await expect(semifinals.getByRole("list", { name: "Semifinal pairings" })).toContainText(`${names[5]} B1vs${drawnOrder[0]} A2`);
+  await publicPage.reload();
+  await expect(publicPage.getByRole("region", { name: "Group A", exact: true }).getByText("* Order decided by drawing lots.")).toBeVisible();
+  await expectNoHorizontalOverflow(publicPage);
+
+  await semifinals.getByRole("button", { name: "Start semifinals" }).click();
+  await expectNoHorizontalOverflow(page);
+  await semifinals.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(semifinals.getByText(/The group stage is closed/)).toBeVisible();
+  await expect(semifinals.getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(Enter|Correct) result/ })).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
   await spectator.close();
 });

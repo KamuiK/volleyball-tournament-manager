@@ -3,7 +3,8 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/src/db";
 import { courtAssignments, courts, groups, matches, matchSets, teamGroups, teams, tournaments } from "@/src/db/schema";
-import { calculateGroupStandings } from "@/src/tournament/standings";
+import { loadGroupTables } from "@/src/tournament/group-tables";
+import { getQualificationTie, getSemifinalStatus } from "@/src/tournament/qualification";
 
 export async function loadGroupMatches() {
   const homeTeams = alias(teams, "home_team");
@@ -16,7 +17,7 @@ export async function loadGroupMatches() {
   const [tournament] = await db.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
   if (!tournament) return null;
 
-  const [groupRows, teamRows, matchRows, courtRows] = await Promise.all([
+  const [groupRows, teamRows, matchRows, courtRows, groupTables] = await Promise.all([
     db.select({ id: groups.id, label: groups.label }).from(groups).where(eq(groups.tournamentId, tournament.id)).orderBy(asc(groups.label)),
     db.select({ id: teams.id, name: teams.name, groupId: teamGroups.groupId, groupLabel: groups.label })
       .from(teams).innerJoin(teamGroups, eq(teamGroups.teamId, teams.id))
@@ -65,21 +66,12 @@ export async function loadGroupMatches() {
       .leftJoin(courtAwayTeams, eq(courtAwayTeams.id, matches.awayTeamId))
       .leftJoin(groups, eq(groups.id, matches.groupId))
       .where(eq(courts.tournamentId, tournament.id))
-      .orderBy(asc(courts.createdAt), asc(courts.id))
+      .orderBy(asc(courts.createdAt), asc(courts.id)),
+    loadGroupTables(db, tournament.id)
   ]);
 
   const savedSets = (match: (typeof matchRows)[number]) =>
     match.resultType !== "unplayed" && match.firstSet && match.secondSet ? [match.firstSet, match.secondSet] : null;
-  const standings = groupRows.map((group) => {
-    const groupMatches = matchRows.filter((match) => match.groupId === group.id)
-      .map((match) => ({ homeTeamId: match.homeTeamId, awayTeamId: match.awayTeamId, sets: savedSets(match) }));
-    return {
-      group: group.label,
-      provisional: groupMatches.some((match) => match.sets === null),
-      rows: calculateGroupStandings(teamRows.filter((team) => team.groupId === group.id), groupMatches)
-    };
-  });
-
   const roundsByNumber = new Map<number, typeof matchRows>();
   for (const match of matchRows) {
     if (match.roundNumber === null) continue;
@@ -124,7 +116,13 @@ export async function loadGroupMatches() {
   return {
     tournament,
     rounds,
-    standings,
+    standings: groupTables.map(({ group, openMatches, rows }) => ({
+      group,
+      provisional: openMatches > 0,
+      rows,
+      tie: openMatches === 0 ? getQualificationTie(rows) : null
+    })),
+    semifinals: getSemifinalStatus(groupTables),
     courts: courtRows.map((court) => ({
       id: court.id,
       name: court.name,

@@ -24,6 +24,7 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [resultFormOpen, setResultFormOpen] = useState(false);
   const [resultSaved, setResultSaved] = useState(false);
+  const [resultNotice, setResultNotice] = useState<string | null>(null);
   const inFlightRef = useRef(false);
   const selectRef = useRef<HTMLSelectElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
@@ -60,10 +61,11 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
     resultButtonRef.current?.querySelector("button")?.focus();
   }, [resultFormOpen]);
 
-  function closeResultForm(saved: boolean) {
+  function closeResultForm(saved: boolean, notice?: string) {
     restoreResultFocusRef.current = true;
     setResultFormOpen(false);
     setResultSaved(saved);
+    setResultNotice(notice ?? null);
     if (saved) setResult(null);
   }
 
@@ -147,9 +149,10 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
       {match.assignment && <span className={styles.courtName}><span className="sr-only">Court: </span>{match.assignment.courtName}</span>}
     </div>}
     <div className={styles.actions}>
-      {canEnterResult && !resultFormOpen && <span ref={resultButtonRef}><Button variant="small" type="button" aria-label={`${completed ? "Correct" : "Enter"} result for ${matchName}`} onClick={() => { setResultSaved(false); setResultFormOpen(true); }}>{completed ? "Correct" : "Result"}</Button></span>}
+      {canEnterResult && !resultFormOpen && <span ref={resultButtonRef}><Button variant="small" type="button" aria-label={`${completed ? "Correct" : "Enter"} result for ${matchName}`} onClick={() => { setResultSaved(false); setResultNotice(null); setResultFormOpen(true); }}>{completed ? "Correct" : "Result"}</Button></span>}
       {editable && savedCourtId !== "" && !confirmRemove && <Button variant="small" className={styles.remove} type="button" disabled={pending} aria-label={`Remove ${matchName} from court ${match.assignment?.courtName}`} onClick={() => setConfirmRemove(true)}>Remove</Button>}
     </div>
+    {resultNotice && <div className={styles.feedback}><InlineMessage>{resultNotice}</InlineMessage></div>}
     {editable && confirmRemove && savedCourtId !== "" && <div ref={confirmRef} className={styles.feedback}><InlineConfirm
       title={`remove ${matchName} from court ${match.assignment?.courtName}`}
       consequence={`Remove match ${matchName} from court “${match.assignment?.courtName}”? The court becomes free and the match leaves the public upcoming games.`}
@@ -163,7 +166,7 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
       awayTeamName={match.awayTeamName}
       savedSets={match.sets}
       open={canEnterResult}
-      onSaved={() => closeResultForm(true)}
+      onSaved={(notice) => closeResultForm(true, notice)}
       onCancel={() => closeResultForm(false)}
     /></div>}
   </li>;

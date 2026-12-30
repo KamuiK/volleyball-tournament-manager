@@ -36,6 +36,26 @@
 .setError { grid-column: 1 / -1; }
 .formActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .formActions button { min-height: 44px; }
+.semifinals { display: grid; gap: var(--space-4); min-width: 0; }
+.semifinals > * { min-width: 0; overflow-wrap: anywhere; }
+.tie { display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface-raised); font-size: var(--font-size-row); }
+.tie header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.tie h3 { margin: 0; font-size: var(--font-size-small-title); font-weight: var(--font-weight-heading); }
+.tie p { margin: 0; }
+.tie ol { margin: 0; padding-left: var(--space-6); font-weight: var(--font-weight-medium); }
+.tie form { display: grid; gap: var(--space-3); min-width: 0; }
+.lotRow { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; max-width: 28rem; }
+.lotRow label { flex: 0 0 4rem; font-weight: var(--font-weight-label); }
+.lotRow select { flex: 1 1 9rem; min-width: 0; height: 44px; }
+.pairings { margin: 0; padding: 0; border-top: var(--border-width) solid var(--color-border); list-style: none; font-size: var(--font-size-row); }
+.pairings li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: baseline; padding: var(--space-3) var(--space-2); border-bottom: var(--border-width) solid var(--color-border); }
+.pairings li > span { color: var(--color-text-secondary); }
+.pairings li > span:first-child { flex: 0 0 6rem; }
+.pairings strong { min-width: 0; font-weight: var(--font-weight-medium); }
+.pairings small { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+.blockers { color: var(--color-warning); font-size: var(--font-size-row); }
+.blockers p { margin: 0; }
+.blockers ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); }
 .panelLinks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sidePanel { align-self: flex-start; min-width: 0; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface-raised); }
 .panelSection { padding: var(--setup-panel-padding); }

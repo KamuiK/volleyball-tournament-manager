@@ -144,6 +144,8 @@ Conflict messages name the team, court, and match, for example the team is alrea
 
 Result entry and standings (WP-07): each match row has a Result action (Correct once completed) that opens a score form inside the row, with one row per set, one column per team, and 44px score inputs. Replacing a saved result needs an inline confirmation naming the old and new result. Standings follow the rounds, one table per group, with a Provisional badge until the group is complete; table points come directly after the team name so they stay visible on phones, and wide tables scroll inside their own region.
 
+Ties and semifinals (WP-08): a Semifinals section follows the standings. Each tie that needs lots is a bordered panel with a Lots needed or Lots recorded badge, the reason for the tie, and one select per rank; changing a recorded order needs an inline confirmation. Blockers are listed above the Start semifinals button, whose inline confirmation names both pairings and what is locked. Ranks decided by lots carry an asterisk and a note in every standings table.
+
 ## Resolved decisions (2026-12-11)
 
 The product owner decided that the design governs wherever it differs from earlier documents.
@@ -178,7 +180,7 @@ Consequences to handle in a later documentation package: NFR-02 in docs/04 and t
 
 ## Not yet designed
 
-Tie resolution, stage transitions, knockout bracket, third place and forfeits, public pages, and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
+Later stage transitions, knockout bracket, third place and forfeits, public pages, and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
 
 ## Rules for implementation
 

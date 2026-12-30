@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOrganizer } from "@/src/auth/authorization";
 import { assignMatchToCourt, moveMatchToCourt, removeMatchAssignment } from "@/src/tournament/court-assignments";
 import { saveGroupResult } from "@/src/tournament/group-results";
+import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import { assignTeam, createCurrentTournament, deleteCourt, deleteTeam, saveCourtName, saveTeamName, startGroupStage, type ActionResult } from "@/src/tournament/setup";
 
 async function save(action: () => Promise<ActionResult>): Promise<ActionResult> {
@@ -59,4 +60,20 @@ export async function saveGroupResultAction(matchId: string, score: unknown, rep
   await requireOrganizer();
   if (!validIds(matchId)) return { ok: false, message: "Choose a valid match." };
   return saveMatchChange(() => saveGroupResult(matchId, score, replaceExisting === true));
+}
+
+export async function saveLotOutcomeAction(group: string, orderedTeamIds: string[], replaceExisting: boolean): Promise<ActionResult> {
+  await requireOrganizer();
+  if (group !== "Group A" && group !== "Group B") return { ok: false, message: "Choose Group A or Group B." };
+  if (!Array.isArray(orderedTeamIds) || !validIds(...orderedTeamIds)) return { ok: false, message: "Choose a team for every rank." };
+  return saveMatchChange(() => saveLotOutcome(group, orderedTeamIds, replaceExisting === true));
+}
+
+/** `confirmedTeamIds` are the qualifiers the organizer confirmed, in pairing order. */
+export async function startSemifinalsAction(confirmedTeamIds: string[]): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!Array.isArray(confirmedTeamIds) || confirmedTeamIds.length !== 4 || !validIds(...confirmedTeamIds)) {
+    return { ok: false, message: "Confirm the semifinal pairings before starting the semifinals." };
+  }
+  return saveMatchChange(() => startSemifinals(confirmedTeamIds));
 }

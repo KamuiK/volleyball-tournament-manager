@@ -12,7 +12,7 @@ import StandingsError from "@/app/standings/error";
 import StandingsLoading from "@/app/standings/loading";
 import { loadPublicStandings } from "@/src/tournament/group-results";
 
-const row = (teamName: string, rank: number, tied = false) => ({ teamId: `secret-${teamName}`, teamName, rank, tied, played: 1, wins: 0, draws: 1, losses: 0, pointsFor: 36, pointsAgainst: 36, difference: 0, tablePoints: 1 });
+const row = (teamName: string, rank: number, tied = false, byLot = false) => ({ teamId: `secret-${teamName}`, teamName, rank, tied, byLot, played: 1, wins: 0, draws: 1, losses: 0, pointsFor: 36, pointsAgainst: 36, difference: 0, tablePoints: 1 });
 const data = {
   tournament: { id: "secret-tournament", name: "Summer Cup", currentStage: "groups" },
   rounds: [{ roundNumber: 2, matches: [
@@ -44,6 +44,14 @@ describe("public standings", () => {
     expect(results[0]).toHaveTextContent("Alpine vs Bears1–1 (21–15, 15–21)Round 2");
     expect(within(screen.getByRole("region", { name: "Group B" })).getByText(/No results yet/)).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows ranks decided by drawing lots", async () => {
+    load.mockResolvedValue({ ...data, standings: [{ group: "Group A", provisional: false, rows: [row("Bears", 1, false, true), row("Alpine", 2, false, true)] }] });
+    render(await StandingsPage());
+    expect(screen.getByRole("row", { name: /Bears/ })).toHaveTextContent("1* decided by drawing lots");
+    expect(screen.getByText("* Order decided by drawing lots.")).toBeInTheDocument();
+    expect(screen.queryByText(/Teams sharing a rank/)).not.toBeInTheDocument();
   });
 
   it("explains a missing tournament and a group stage that has not started", async () => {

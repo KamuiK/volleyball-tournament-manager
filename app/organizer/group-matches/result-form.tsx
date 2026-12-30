@@ -19,7 +19,7 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
   savedSets: SetScore[] | null;
   /** False once the group stage is locked: the entered scores stay visible but cannot be saved. */
   open: boolean;
-  onSaved: () => void;
+  onSaved: (notice?: string) => void;
   onCancel: () => void;
 }) {
   const router = useRouter();
@@ -69,7 +69,7 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
       try {
         const result = await saveGroupResultAction(matchId, toScore(draft), savedSets !== null);
         startTransition(() => {
-          if (result.ok) onSaved();
+          if (result.ok) onSaved(result.notice);
           else {
             setFailure(`The result was not saved. ${result.message}`);
             // A rejected result usually means this page is out of date. Successful actions revalidate it themselves.

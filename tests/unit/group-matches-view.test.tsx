@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: vi.fn() }));
+vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: vi.fn(), saveLotOutcomeAction: vi.fn(), startSemifinalsAction: vi.fn() }));
 
 import { GroupMatchesView } from "@/app/organizer/group-matches/view";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
@@ -21,11 +21,12 @@ const data = {
   }],
   standings: [
     { group: "Group A", provisional: true, rows: [
-      { teamId: "t1", teamName: "Alpine", rank: 1, tied: false, played: 1, wins: 1, draws: 0, losses: 0, pointsFor: 42, pointsAgainst: 30, difference: 12, tablePoints: 2 },
-      { teamId: "t2", teamName: "Bears", rank: 2, tied: false, played: 1, wins: 0, draws: 0, losses: 1, pointsFor: 30, pointsAgainst: 42, difference: -12, tablePoints: 0 }
-    ] },
-    { group: "Group B", provisional: true, rows: [] }
+      { teamId: "t1", teamName: "Alpine", rank: 1, tied: false, byLot: false, played: 1, wins: 1, draws: 0, losses: 0, pointsFor: 42, pointsAgainst: 30, difference: 12, tablePoints: 2 },
+      { teamId: "t2", teamName: "Bears", rank: 2, tied: false, byLot: false, played: 1, wins: 0, draws: 0, losses: 1, pointsFor: 30, pointsAgainst: 42, difference: -12, tablePoints: 0 }
+    ], tie: null },
+    { group: "Group B", provisional: true, rows: [], tie: null }
   ],
+  semifinals: { blockers: ["Group A: 1 of 1 matches has no result."], pairings: null },
   courts: [
     { id: "court-1", name: "Court 1", occupied: true, assignedMatch: { id: "match-1", homeTeamName: "Alpine", awayTeamName: "Bears", group: "Group A", roundNumber: 1 } },
     { id: "court-2", name: "Court 2", occupied: false, assignedMatch: null }
@@ -77,6 +78,9 @@ describe("organizer group matches view", () => {
     expect(screen.getAllByRole("combobox")).toHaveLength(2);
     rerender(<GroupMatchesView data={{ ...data, tournament: { ...data.tournament, currentStage: "semifinals" } }} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /result|Start semifinals/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/The group stage is closed/)).toBeInTheDocument();
+    expect(screen.queryByText("Group stage")).not.toBeInTheDocument();
   });
 
   it("shows a standings table per group", () => {

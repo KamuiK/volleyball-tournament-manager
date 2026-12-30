@@ -4,6 +4,7 @@ import { matches, matchSets } from "@/src/db/schema";
 import { releaseMatchAssignment } from "@/src/tournament/court-assignments";
 import { loadGroupMatches } from "@/src/tournament/group-matches";
 import { countSetsWon, validateGroupScore } from "@/src/tournament/group-scoring";
+import { clearObsoleteLotOutcomes } from "@/src/tournament/semifinals";
 import { withLockedTournament, type ActionResult } from "@/src/tournament/setup";
 
 const failure = (message: string): ActionResult => ({ ok: false, message });
@@ -35,7 +36,12 @@ export async function saveGroupResult(matchId: string, scoreValue: unknown, repl
     await tx.insert(matchSets).values(score.map((set, index) => ({ matchId, setNumber: index + 1, ...set })));
     await tx.update(matches).set({ resultType: "normal", winnerTeamId, updatedAt: new Date() }).where(eq(matches.id, matchId));
     await releaseMatchAssignment(tx, matchId);
-    return { ok: true, message: "Result saved." };
+    const cleared = await clearObsoleteLotOutcomes(tx, tournament.id);
+    return {
+      ok: true,
+      message: "Result saved.",
+      ...(cleared.length > 0 && { notice: `The recorded lot outcome for ${cleared.join(" and ")} was deleted because this result changed the tie.` })
+    };
   }, false, "groups", "Group results can be entered or corrected only during the group stage.");
 }
 
@@ -58,7 +64,7 @@ export async function loadPublicStandings() {
       group,
       provisional,
       rows: rows.map((row) => ({
-        teamName: row.teamName, rank: row.rank, tied: row.tied, played: row.played, wins: row.wins, draws: row.draws, losses: row.losses,
+        teamName: row.teamName, rank: row.rank, tied: row.tied, byLot: row.byLot, played: row.played, wins: row.wins, draws: row.draws, losses: row.losses,
         pointsFor: row.pointsFor, pointsAgainst: row.pointsAgainst, difference: row.difference, tablePoints: row.tablePoints
       })),
       results: completed.filter((match) => match.group === group)

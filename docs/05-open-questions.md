@@ -55,7 +55,7 @@ None blocking the approved MVP baseline. New requirements require explicit scope
 | P2-05 | Verification | Repeatable device/network and spectator-load profile, browsers, unit/integration/E2E tooling | Open |
 | P2-06 | Pairing details | Deterministic round-robin/interleave algorithm, handling unequal round sizes, presentation | Resolved by D-28; decision date: 2026-12-12. Circle method, alternating groups within a round, setup-list team order; 5 rounds for any 5- or 6-team group. Implemented in WP-05. |
 | P2-07 | Setup safeguards | Team-name ambiguity validation and safe editing boundaries after play starts | Open; cannot invalidate recorded results. Current implementation: case-insensitive uniqueness and lock of team names and groups after start. |
-| P2-08 | Tie entry UI | Record organizer-performed lot outcome without changing scores | Open implementation detail |
+| P2-08 | Tie entry UI | Record organizer-performed lot outcome without changing scores | Implemented in WP-08: the organizer enters the complete drawn order of the tied teams on `/organizer/group-matches`; stored separately from scores. |
 | P2-09 | Reset presentation | State after each granular reset, setting defaults, dependent-data clearing | Open implementation detail; destructive boundaries fixed |
 | P2-10 | Repository and agents | Git/GitHub, AGENTS.md, Codex Free workflow; later Hermes/OpenRouter compatibility | Open |
 
