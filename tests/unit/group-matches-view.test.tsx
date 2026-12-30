@@ -2,6 +2,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn() }));
 
 import { GroupMatchesView } from "@/app/organizer/group-matches/view";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
@@ -12,11 +14,15 @@ const data = {
   rounds: [{
     roundNumber: 1,
     matches: [
-      { id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears" },
-      { id: "match-2", sequence: 2, group: "Group B", homeTeamName: "Comets", awayTeamName: "Drift" }
+      { id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", assignment: { courtId: "court-1", courtName: "Court 1", active: true } },
+      { id: "match-2", sequence: 2, group: "Group B", homeTeamName: "Comets", awayTeamName: "Drift", resultType: "unplayed", assignment: null }
     ],
     byes: [{ group: "Group A", teamName: "Eagles" }, { group: "Group B", teamName: "Falcons" }]
-  }]
+  }],
+  courts: [
+    { id: "court-1", name: "Court 1", occupied: true, assignedMatch: { id: "match-1", homeTeamName: "Alpine", awayTeamName: "Bears", group: "Group A", roundNumber: 1 } },
+    { id: "court-2", name: "Court 2", occupied: false, assignedMatch: null }
+  ]
 } as unknown as Data;
 
 describe("organizer group matches view", () => {
@@ -46,6 +52,30 @@ describe("organizer group matches view", () => {
     expect(screen.getByRole("link", { name: "Tournament setup" })).toHaveClass("button", "button--secondary", "button-link");
     rerender(<GroupMatchesView data={empty} />);
     expect(screen.getByRole("heading", { name: "No group matches available" })).toBeInTheDocument();
+  });
+
+  it("shows court availability with the assigned match", () => {
+    const { rerender } = render(<GroupMatchesView data={data} />);
+    const panel = screen.getByRole("region", { name: "Courts" });
+    expect(within(panel).getByText("1 of 2 free")).toBeInTheDocument();
+    const [first, second] = within(panel).getAllByRole("listitem");
+    expect(first).toHaveTextContent("Court 1OccupiedAlpine vs BearsGroup A, Round 1");
+    expect(second).toHaveTextContent("Court 2Free");
+    rerender(<GroupMatchesView data={{ ...data, courts: data.courts.slice(0, 1) }} />);
+    expect(screen.getByText("All courts are occupied. Remove an assignment to free a court.")).toBeInTheDocument();
+  });
+
+  it("offers assignment controls only during the group stage", () => {
+    const { rerender } = render(<GroupMatchesView data={data} />);
+    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    rerender(<GroupMatchesView data={{ ...data, tournament: { ...data.tournament, currentStage: "semifinals" } }} />);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("says when all matches are completed", () => {
+    const rounds = data.rounds.map((round) => ({ ...round, matches: round.matches.map((match) => ({ ...match, resultType: "normal" as const })) }));
+    render(<GroupMatchesView data={{ ...data, rounds }} />);
+    expect(screen.getByText("All group matches are completed.")).toBeInTheDocument();
   });
 
   it("shows a no-current-tournament state", () => {
