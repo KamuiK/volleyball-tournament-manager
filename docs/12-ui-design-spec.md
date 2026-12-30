@@ -150,6 +150,8 @@ Stage tabs (WP-09, D-34): group and knockout matches share one page. Two underli
 
 Knockout matches (WP-09): the Knockout tab uses the same two-column shell and match rows, with a neutral SF1, SF2, or Final badge instead of the group badge. The score form shows a third set only at one set each. The Final section lists blockers above the Start final stage button, whose inline confirmation names the finalists and what is locked. The bracket shows one bordered panel per match with slot, team, Winner badge, and result; semifinals and final are joined by lines when the available width is at least 640px and stack in playing order below that. The public bracket page uses the same component.
 
+Third place, forfeits, and placements (WP-10): the result form has a Record a forfeit action that opens a separate form with one radio button per team; saving needs an inline confirmation naming both teams and the score. The Knockout tab adds a Third place section with a Match on or Match off badge and one button to change it, with an inline confirmation when a result or court assignment is lost. A Placements section lists places 1 to 4 as divided rows with a Provisional or Final badge and the reason for third place; Finalize tournament follows the same blocker and confirmation pattern as Start final stage. The bracket shows the third-place match below the final, without connecting lines. The public bracket page repeats the placements.
+
 ## Resolved decisions (2026-12-11)
 
 The product owner decided that the design governs wherever it differs from earlier documents.
@@ -184,7 +186,7 @@ Consequences to handle in a later documentation package: NFR-02 in docs/04 and t
 
 ## Not yet designed
 
-Finalization, third place and forfeits, public pages, and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
+Public pages and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
 
 ## Rules for implementation
 
