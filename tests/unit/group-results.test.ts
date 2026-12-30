@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { release, withLock } = vi.hoisted(() => ({ release: vi.fn(), withLock: vi.fn() }));
+const { clearLots, release, withLock } = vi.hoisted(() => ({ clearLots: vi.fn(), release: vi.fn(), withLock: vi.fn() }));
 vi.mock("@/src/tournament/group-matches", () => ({ loadGroupMatches: vi.fn() }));
 vi.mock("@/src/tournament/court-assignments", () => ({ releaseMatchAssignment: release }));
+vi.mock("@/src/tournament/semifinals", () => ({ clearObsoleteLotOutcomes: clearLots }));
 vi.mock("@/src/tournament/setup", () => ({ withLockedTournament: withLock }));
 
 import { saveGroupResult } from "@/src/tournament/group-results";
@@ -32,6 +33,7 @@ describe("saving a group result", () => {
     expect(writes.sets).toEqual([{ matchId: "match", setNumber: 1, homePoints: 15, awayPoints: 21 }, { matchId: "match", setNumber: 2, homePoints: 20, awayPoints: 21 }]);
     expect(writes.match).toMatchObject({ resultType: "normal", winnerTeamId: "away" });
     expect(release).toHaveBeenCalledExactlyOnceWith(tx, "match");
+    expect(clearLots).toHaveBeenCalledExactlyOnceWith(tx, "tournament");
     expect(withLock).toHaveBeenCalledExactlyOnceWith(expect.any(Function), false, "groups", expect.stringContaining("only during the group stage"));
   });
 

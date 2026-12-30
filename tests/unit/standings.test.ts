@@ -11,7 +11,7 @@ describe("group standings", () => {
   it("counts wins, draws, losses, points, and difference from both sides", () => {
     const rows = calculateGroupStandings(teams, [match("A", "B", [21, 10], [21, 20]), match("C", "A", [21, 5], [19, 21]), match("C", "D")]);
     expect(rows.find((row) => row.teamId === "A")).toEqual({
-      teamId: "A", teamName: "Team A", rank: 1, tied: false, played: 2, wins: 1, draws: 1, losses: 0, pointsFor: 68, pointsAgainst: 70, difference: -2, tablePoints: 3
+      teamId: "A", teamName: "Team A", rank: 1, tied: false, byLot: false, played: 2, wins: 1, draws: 1, losses: 0, pointsFor: 68, pointsAgainst: 70, difference: -2, tablePoints: 3
     });
     expect(rows.find((row) => row.teamId === "B")).toMatchObject({ played: 1, losses: 1, pointsFor: 30, pointsAgainst: 42, difference: -12, tablePoints: 0 });
     expect(rows.find((row) => row.teamId === "D")).toMatchObject({ played: 0, tablePoints: 0 });
@@ -59,6 +59,29 @@ describe("group standings", () => {
     expect(rows.map((row) => row.teamId)).toEqual(["C", "A", "B"]);
     expect(rows.every((row) => !row.tied)).toBe(true);
     expect(rows.map((row) => row.difference)).toEqual([0, 0, 0]);
+  });
+
+  describe("with recorded lots", () => {
+    const drawnTie = [match("A", "B", [21, 15], [15, 21]), match("A", "C", [21, 15], [21, 15]), match("B", "D", [21, 15], [21, 15])];
+    const withLots = (matches: StandingsMatch[], ...lots: [number, string][]) =>
+      calculateGroupStandings(teams, matches, lots.map(([rank, teamId]) => ({ rank, teamId }))).map((row) => `${row.rank}${row.teamId}${row.tied ? "=" : ""}${row.byLot ? "*" : ""}`);
+
+    it("orders the tied teams by the drawn ranks and leaves lower ties shared", () => {
+      expect(withLots(drawnTie, [2, "A"], [1, "B"])).toEqual(["1B*", "2A*", "3C=", "3D="]);
+    });
+
+    it("ignores lots that do not match the current tie exactly", () => {
+      const tied = ["1A=", "1B=", "3C=", "3D="];
+      expect(withLots(drawnTie, [1, "A"], [2, "C"])).toEqual(tied);
+      expect(withLots(drawnTie, [1, "A"], [2, "A"])).toEqual(tied);
+      expect(withLots(drawnTie, [2, "A"], [3, "B"])).toEqual(tied);
+      expect(withLots(drawnTie, [1, "A"], [2, "B"], [3, "C"])).toEqual(tied);
+      expect(withLots(drawnTie, [3, "D"], [4, "C"])).toEqual(tied);
+    });
+
+    it("never overrides an order that the criteria already decide", () => {
+      expect(withLots([match("A", "B", [21, 15], [21, 15]), match("C", "D", [21, 20], [21, 20])], [1, "C"], [2, "A"])).toEqual(["1A", "2C", "3D", "4B"]);
+    });
   });
 
   it("counts administrative 21–0 sets like any other set", () => {
