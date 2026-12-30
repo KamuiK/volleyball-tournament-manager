@@ -80,6 +80,7 @@ Sources: `docs/03-functional-requirements.md` (FR-04, FR-05, FR-07), `docs/10-sp
 ## Remaining planning items
 
 - Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 if that was not done before the merges.
+- Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
 - The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
 
 ## WP-04 carry-forward items
