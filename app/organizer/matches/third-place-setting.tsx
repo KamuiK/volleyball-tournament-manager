@@ -16,8 +16,8 @@ export function ThirdPlaceSetting({ enabled, match }: { enabled: boolean; match:
   const confirmRef = useRef<HTMLDivElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const focusButton = () => requestAnimationFrame(() => buttonRef.current?.querySelector("button")?.focus());
-  const { pending, save } = useSave("Could not confirm that the third-place setting was saved. Check the connection and reload before trying again.", focusButton, setFailure);
+  const restoreFocusRef = useRef(false);
+  const { pending, save } = useSave("Could not confirm that the third-place setting was saved. Check the connection and reload before trying again.", () => { restoreFocusRef.current = true; }, setFailure);
 
   const matchName = match && `${match.homeTeamName} vs ${match.awayTeamName}`;
   const loss = match?.sets
@@ -25,6 +25,12 @@ export function ThirdPlaceSetting({ enabled, match }: { enabled: boolean; match:
     : match?.assignment?.active ? `Match ${matchName} is removed from court “${match.assignment.courtName}”.` : null;
 
   useEffect(() => { if (confirming) confirmRef.current?.querySelector("button")?.focus(); }, [confirming]);
+  // The button is replaced while confirming and disabled while saving, so focus returns once it can take it.
+  useEffect(() => {
+    if (pending || confirming || !restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    buttonRef.current?.querySelector("button")?.focus();
+  }, [pending, confirming]);
 
   function change() {
     const discardResult = confirming && Boolean(match?.sets);
@@ -38,7 +44,7 @@ export function ThirdPlaceSetting({ enabled, match }: { enabled: boolean; match:
       ? <div ref={confirmRef}><InlineConfirm
         title="turn off third-place match"
         consequence={`Turn off the third-place match? ${loss} Semifinal point difference then decides third place.`}
-        onCancel={() => { setConfirming(false); focusButton(); }}
+        onCancel={() => { restoreFocusRef.current = true; setConfirming(false); }}
         onConfirm={change}
       /></div>
       : <div ref={buttonRef}><Button type="button" disabled={pending} onClick={() => enabled && loss ? setConfirming(true) : change()}>{pending ? "Saving…" : `Turn ${enabled ? "off" : "on"} third-place match`}</Button></div>}

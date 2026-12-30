@@ -99,6 +99,7 @@ describe("third place, forfeits, and placements", () => {
     const { rerender } = render(<KnockoutView data={finalStage} />);
     fireEvent.click(button("Turn on third-place match"));
     await waitFor(() => expect(setThirdPlace).toHaveBeenLastCalledWith(true, false));
+    await waitFor(() => expect(button("Turn on third-place match")).toHaveFocus());
     rerender(<KnockoutView data={enabled} />);
     expect(screen.getByRole("list", { name: "Third-place match" })).toHaveTextContent("Bears");
     fireEvent.click(await screen.findByRole("button", { name: "Turn off third-place match" }));
@@ -111,6 +112,9 @@ describe("third place, forfeits, and placements", () => {
     fireEvent.click(button("Turn off third-place match"));
     expect(setThirdPlace).not.toHaveBeenCalled();
     expect(screen.getByText(/saved result of Bears vs Comets, 2–0 \(21–10, 21–12\), is discarded/)).toBeInTheDocument();
+    fireEvent.click(button("Cancel"));
+    expect(button("Turn off third-place match")).toHaveFocus();
+    fireEvent.click(button("Turn off third-place match"));
     fireEvent.click(button("Confirm"));
     await waitFor(() => expect(setThirdPlace).toHaveBeenCalledExactlyOnceWith(false, true));
     rerender(<KnockoutView data={{ ...enabled, thirdPlace: { ...thirdPlace, assignment: { courtId: "court-1", courtName: "Court 1", active: true } } }} />);
