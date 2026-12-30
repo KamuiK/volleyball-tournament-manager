@@ -11,11 +11,11 @@ const rows = (text: string) => text.split(" ").map((item) => ({ teamId: item[1],
 const table = (letter: string, text: string, openMatches = 0) => ({ id: `group-${letter}`, group: `Group ${letter}`, matchCount: 10, openMatches, rows: rows(text) });
 
 /** Records writes; the real SQL is covered by semifinals.database.test.ts. */
-function useTransaction(existingSemifinals: object[] = []) {
+function useTransaction(existingSemifinals: object[] = [], storedLots: object[] = []) {
   const writes: [string, unknown, unknown?][] = [];
   const tx = {
     select: () => ({ from: () => ({ where: () => Object.assign(Promise.resolve([{ sequence: 20 }]), { limit: async () => existingSemifinals }) }) }),
-    delete: (target: unknown) => ({ where: async () => { writes.push(["delete", target]); } }),
+    delete: (target: unknown) => ({ where: () => { writes.push(["delete", target]); return Object.assign(Promise.resolve(), { returning: async () => storedLots }); } }),
     insert: (target: unknown) => ({ values: async (values: unknown) => { writes.push(["insert", target, values]); } }),
     update: (target: unknown) => ({ set: (values: unknown) => ({ where: async () => { writes.push(["update", target, values]); } }) })
   };
@@ -29,7 +29,7 @@ describe("recording a lot outcome", () => {
   it("replaces the group's outcome with one row per final rank, under the group-stage lock", async () => {
     const { tx, writes } = useTransaction();
     loadTables.mockResolvedValue([table("A", "1A 2B= 2C= 2D="), table("B", "1V 2W")]);
-    expect((await saveLotOutcome("Group A", ["D", "B", "C"])).ok).toBe(true);
+    expect((await saveLotOutcome("Group A", ["D", "B", "C"], false)).ok).toBe(true);
     expect(loadTables).toHaveBeenCalledWith(tx, "tournament");
     expect(writes).toEqual([["delete", lotDecisions], ["insert", lotDecisions, [
       { tournamentId: "tournament", groupId: "group-A", rankPosition: 2, teamId: "D", lotRank: 1 },
@@ -39,10 +39,12 @@ describe("recording a lot outcome", () => {
     expect(withLock).toHaveBeenCalledExactlyOnceWith(expect.any(Function), false, "groups", expect.stringContaining("only during the group stage"));
   });
 
-  it("allows a recorded outcome to be changed", async () => {
+  it("changes a recorded outcome only on purpose", async () => {
     const { writes } = useTransaction();
     loadTables.mockResolvedValue([table("A", "1A* 2B* 3C")]);
-    expect((await saveLotOutcome("Group A", ["B", "A"])).ok).toBe(true);
+    expect(await saveLotOutcome("Group A", ["B", "A"], false)).toMatchObject({ ok: false, message: expect.stringContaining("already recorded") });
+    expect(writes).toEqual([]);
+    expect((await saveLotOutcome("Group A", ["B", "A"], true)).ok).toBe(true);
     expect(writes).toHaveLength(2);
   });
 
@@ -56,18 +58,19 @@ describe("recording a lot outcome", () => {
   ])("rejects %s without writing", async (_name, text, open, group, order, message) => {
     const { writes } = useTransaction();
     loadTables.mockResolvedValue([table("A", text, open)]);
-    expect(await saveLotOutcome(group, order)).toMatchObject({ ok: false, message: expect.stringContaining(message) });
+    expect(await saveLotOutcome(group, order, false)).toMatchObject({ ok: false, message: expect.stringContaining(message) });
     expect(writes).toEqual([]);
   });
 
   it("clears only outcomes that no longer apply to the standings", async () => {
-    const { tx, writes } = useTransaction();
+    const { tx, writes } = useTransaction([], [{ id: "lot" }]);
     loadTables.mockResolvedValue([table("A", "1A* 2B*")]);
-    await clearObsoleteLotOutcomes(tx as never, "tournament");
+    expect(await clearObsoleteLotOutcomes(tx as never, "tournament")).toEqual([]);
     expect(writes).toEqual([]);
     loadTables.mockResolvedValue([table("A", "1A 2B")]);
-    await clearObsoleteLotOutcomes(tx as never, "tournament");
+    expect(await clearObsoleteLotOutcomes(tx as never, "tournament")).toEqual(["Group A"]);
     expect(writes).toEqual([["delete", lotDecisions]]);
+    expect(await clearObsoleteLotOutcomes(useTransaction().tx as never, "tournament")).toEqual([]);
   });
 });
 

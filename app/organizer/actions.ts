@@ -62,11 +62,11 @@ export async function saveGroupResultAction(matchId: string, score: unknown, rep
   return saveMatchChange(() => saveGroupResult(matchId, score, replaceExisting === true));
 }
 
-export async function saveLotOutcomeAction(group: string, orderedTeamIds: string[]): Promise<ActionResult> {
+export async function saveLotOutcomeAction(group: string, orderedTeamIds: string[], replaceExisting: boolean): Promise<ActionResult> {
   await requireOrganizer();
   if (group !== "Group A" && group !== "Group B") return { ok: false, message: "Choose Group A or Group B." };
   if (!Array.isArray(orderedTeamIds) || !validIds(...orderedTeamIds)) return { ok: false, message: "Choose a team for every rank." };
-  return saveMatchChange(() => saveLotOutcome(group, orderedTeamIds));
+  return saveMatchChange(() => saveLotOutcome(group, orderedTeamIds, replaceExisting === true));
 }
 
 /** `confirmedTeamIds` are the qualifiers the organizer confirmed, in pairing order. */

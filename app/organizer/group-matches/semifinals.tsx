@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { saveLotOutcomeAction, startSemifinalsAction } from "@/app/organizer/actions";
 import { Badge, Button, InlineConfirm, InlineMessage } from "@/app/organizer/setup-ui";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
@@ -11,11 +11,10 @@ import styles from "./group-matches.module.css";
 type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
 type SaveResult = Awaited<ReturnType<typeof startSemifinalsAction>>;
 
-/** Runs one save at a time and keeps the failure text next to the form that caused it. */
-function useSave(unconfirmedMessage: string, onSaved: () => void) {
+/** Runs one save at a time and reports a failure, or null when a new attempt starts. */
+function useSave(unconfirmedMessage: string, onSaved: () => void, setFailure: (message: string | null) => void) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [failure, setFailure] = useState<string | null>(null);
   const inFlightRef = useRef(false);
   function save(action: () => Promise<SaveResult>) {
     if (inFlightRef.current) return;
@@ -39,7 +38,7 @@ function useSave(unconfirmedMessage: string, onSaved: () => void) {
       }
     });
   }
-  return { pending, failure, setFailure, save };
+  return { pending, save };
 }
 
 export function SemifinalsSection({ standings, semifinals, open }: Pick<GroupMatchesData, "standings" | "semifinals"> & {
@@ -50,9 +49,12 @@ export function SemifinalsSection({ standings, semifinals, open }: Pick<GroupMat
   const confirmRef = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLDivElement>(null);
   const [confirming, setConfirming] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // Kept here because a refresh after a rejected save can replace or remove the tie panel.
+  const [lotFailures, setLotFailures] = useState<Record<string, string | null>>({});
   const { blockers, pairings } = semifinals;
   const focusHeading = () => headingRef.current?.focus();
-  const { pending, failure, save } = useSave("Could not confirm that the semifinals were started. Check the connection and reload before trying again.", focusHeading);
+  const { pending, save } = useSave("Could not confirm that the semifinals were started. Check the connection and reload before trying again.", focusHeading, setFailure);
 
   useEffect(() => { if (confirming) confirmRef.current?.querySelector("button")?.focus(); }, [confirming]);
 
@@ -69,10 +71,11 @@ export function SemifinalsSection({ standings, semifinals, open }: Pick<GroupMat
     </div></div>
     <div className={styles.semifinals}>
       {!open && <InlineMessage tone="locked">The group stage is closed. Group results, standings, and lot outcomes are locked.</InlineMessage>}
-      {standings.map(({ group, tie }) => tie && <TieResolution
+      {standings.map(({ group, tie }) => <Fragment key={group}>{tie && <TieResolution
         key={`${group}-${tie.resolved}-${tie.firstRank}-${tie.teams.map((team) => team.teamId).join()}`}
-        group={group} tie={tie} open={open} onSaved={focusHeading}
-      />)}
+        group={group} tie={tie} open={open} onSaved={focusHeading} setFailure={(message) => setLotFailures((current) => ({ ...current, [group]: message }))}
+      />}
+      {open && lotFailures[group] && <InlineMessage tone="danger">{lotFailures[group]}</InlineMessage>}</Fragment>)}
       {pairings && <ul className={styles.pairings} aria-label="Semifinal pairings">{pairings.map(({ name, home, away }) => <li key={name}>
         <span>{name}</span><strong>{home.teamName} <small>{home.slot}</small></strong><span>vs</span><strong>{away.teamName} <small>{away.slot}</small></strong>
       </li>)}</ul>}
@@ -95,7 +98,7 @@ export function SemifinalsSection({ standings, semifinals, open }: Pick<GroupMat
   </section>;
 }
 
-function TieResolution({ group, tie, open, onSaved }: { group: string; tie: QualificationTie; open: boolean; onSaved: () => void }) {
+function TieResolution({ group, tie, open, onSaved, setFailure }: { group: string; tie: QualificationTie; open: boolean; onSaved: () => void; setFailure: (message: string | null) => void }) {
   const { firstRank, teams, resolved } = tie;
   const lastRank = firstRank + teams.length - 1;
   const [order, setOrder] = useState<string[]>(() => teams.map((team) => resolved ? team.teamId : ""));
@@ -103,10 +106,10 @@ function TieResolution({ group, tie, open, onSaved }: { group: string; tie: Qual
   const [confirming, setConfirming] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
-  const { pending, failure, setFailure, save } = useSave(`Could not confirm that the lot outcome for ${group} was saved. Check the connection and reload before trying again.`, () => {
+  const { pending, save } = useSave(`Could not confirm that the lot outcome for ${group} was saved. Check the connection and reload before trying again.`, () => {
     setEditing(false);
     onSaved();
-  });
+  }, setFailure);
   const id = `lots-${group === "Group B" ? "b" : "a"}`;
   const teamName = (teamId: string) => teams.find((team) => team.teamId === teamId)?.teamName ?? "";
 
@@ -126,7 +129,7 @@ function TieResolution({ group, tie, open, onSaved }: { group: string; tie: Qual
 
   function submitOrder() {
     setConfirming(false);
-    save(() => saveLotOutcomeAction(group, order));
+    save(() => saveLotOutcomeAction(group, order, resolved));
   }
 
   function cancel() {
@@ -161,7 +164,6 @@ function TieResolution({ group, tie, open, onSaved }: { group: string; tie: Qual
           {teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.teamName}</option>)}
         </select>
       </div>)}
-      {failure && <InlineMessage tone="danger">{failure}</InlineMessage>}
       {!confirming && <div className={styles.formActions}>
         {resolved && <Button type="button" disabled={pending} onClick={cancel}>Cancel</Button>}
         <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save lot outcome"}</Button>

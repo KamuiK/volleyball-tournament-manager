@@ -36,8 +36,12 @@ export async function saveGroupResult(matchId: string, scoreValue: unknown, repl
     await tx.insert(matchSets).values(score.map((set, index) => ({ matchId, setNumber: index + 1, ...set })));
     await tx.update(matches).set({ resultType: "normal", winnerTeamId, updatedAt: new Date() }).where(eq(matches.id, matchId));
     await releaseMatchAssignment(tx, matchId);
-    await clearObsoleteLotOutcomes(tx, tournament.id);
-    return { ok: true, message: "Result saved." };
+    const cleared = await clearObsoleteLotOutcomes(tx, tournament.id);
+    return {
+      ok: true,
+      message: "Result saved.",
+      ...(cleared.length > 0 && { notice: `The recorded lot outcome for ${cleared.join(" and ")} was deleted because this result changed the tie.` })
+    };
   }, false, "groups", "Group results can be entered or corrected only during the group stage.");
 }
 

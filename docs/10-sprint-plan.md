@@ -265,7 +265,7 @@ Implemented on 30 December 2026 on branch `wp-07-group-results` and merged the s
 Implemented on 30 December 2026 on branch `wp-08-ties-stages-locking`. Not complete until merged.
 
 - Ties: `src/tournament/qualification.ts` finds the tie that needs lots (it starts at rank 1 or 2 of a completed group). `saveLotOutcome` in `src/tournament/semifinals.ts` stores the drawn order in the existing `lot_decisions` table, one row per final rank. Scores never change.
-- Standings apply a recorded outcome only while the drawn teams are exactly the ones tied for those ranks. A corrected result that changes the tie deletes the outcome in the same transaction.
+- Standings apply a recorded outcome only while the drawn teams are exactly the ones tied for those ranks. A corrected result that changes the tie deletes the outcome in the same transaction and tells the organizer. A recorded outcome is replaced only when the request says it is a change.
 - Transition: `startSemifinals` checks that every group match has a result and every needed lot outcome is recorded, compares the qualifiers with the ones the organizer confirmed, sets stage `semifinals`, and creates the two semifinal matches (A1–B2, B1–A2), all in one row-locked transaction.
 - Locking: result, lot, and court-assignment writes all require stage `groups` on the server. `matches.locked_at` stays unused.
 - Organizer: a Semifinals section on `/organizer/group-matches` with tie explanation, lot entry and change, blockers, pairings, and the confirmed start. Public: `/standings` marks ranks decided by lots.

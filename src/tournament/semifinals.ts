@@ -7,14 +7,18 @@ import { withLockedTournament, type ActionResult, type Transaction } from "@/src
 
 const failure = (message: string): ActionResult => ({ ok: false, message });
 
-/** Records or replaces the order drawn for the tie that affects qualification. Scores are never changed. */
-export async function saveLotOutcome(groupLabel: string, orderedTeamIds: string[]): Promise<ActionResult> {
+/**
+ * Records the order drawn for the tie that affects qualification. Scores are never changed.
+ * `replaceExisting` states whether the organizer is knowingly changing a recorded outcome.
+ */
+export async function saveLotOutcome(groupLabel: string, orderedTeamIds: string[], replaceExisting: boolean): Promise<ActionResult> {
   return withLockedTournament(async (tx, tournament) => {
     const table = (await loadGroupTables(tx, tournament.id)).find((item) => item.group === groupLabel);
     if (!table) return failure("That group could not be found in the current tournament. Reload and try again.");
     if (table.matchCount === 0 || table.openMatches > 0) return failure(`Complete every ${groupLabel} match before recording a lot outcome.`);
     const tie = getQualificationTie(table.rows);
     if (!tie) return failure(`${groupLabel} has no tie that needs a lot outcome.`);
+    if (tie.resolved && !replaceExisting) return failure(`A lot outcome for ${groupLabel} is already recorded, so nothing was changed. Compare it with your order before replacing it.`);
     const sameTeams = orderedTeamIds.length === tie.teams.length && tie.teams.every((team) => orderedTeamIds.includes(team.teamId));
     if (!sameTeams) return failure("The order must contain each tied team exactly once. Check the tied teams and try again.");
 
@@ -26,12 +30,18 @@ export async function saveLotOutcome(groupLabel: string, orderedTeamIds: string[
   }, false, "groups", "Lot outcomes can be recorded or changed only during the group stage.");
 }
 
-/** Deletes a recorded lot outcome once a corrected result means it no longer matches the tie it was drawn for. */
-export async function clearObsoleteLotOutcomes(tx: Transaction, tournamentId: string): Promise<void> {
+/**
+ * Deletes a recorded lot outcome once a corrected result means it no longer matches the tie it was drawn for.
+ * Returns the affected groups.
+ */
+export async function clearObsoleteLotOutcomes(tx: Transaction, tournamentId: string): Promise<string[]> {
+  const cleared: string[] = [];
   for (const table of await loadGroupTables(tx, tournamentId)) {
     if (table.rows.some((row) => row.byLot)) continue;
-    await tx.delete(lotDecisions).where(and(eq(lotDecisions.tournamentId, tournamentId), eq(lotDecisions.groupId, table.id)));
+    const deleted = await tx.delete(lotDecisions).where(and(eq(lotDecisions.tournamentId, tournamentId), eq(lotDecisions.groupId, table.id))).returning({ id: lotDecisions.id });
+    if (deleted.length > 0) cleared.push(table.group);
   }
+  return cleared;
 }
 
 /**

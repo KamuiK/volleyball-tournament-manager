@@ -43,6 +43,17 @@ describe("group result entry", () => {
     expect(screen.getByRole("button", { name: "Correct result for Alpine vs Bears" })).toHaveFocus();
   });
 
+  it("shows what a correction did to a recorded lot outcome after the form closes", async () => {
+    saveResult.mockResolvedValue({ ok: true, notice: "The recorded lot outcome for Group A was deleted." });
+    render(row(completed));
+    click("Correct result for Alpine vs Bears");
+    fill(["21", "15", "21", "19"]);
+    click("Save result");
+    click("Confirm");
+    expect(await screen.findByText("The recorded lot outcome for Group A was deleted.")).toBeInTheDocument();
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+  });
+
   it("explains invalid and missing scores beside the set without calling the server", () => {
     render(row(match));
     click("Enter result for Alpine vs Bears");

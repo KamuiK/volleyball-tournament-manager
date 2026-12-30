@@ -25,7 +25,7 @@ function useMatch(match: object | undefined) {
 }
 
 describe("saving a group result", () => {
-  beforeEach(() => { vi.resetAllMocks(); });
+  beforeEach(() => { vi.resetAllMocks(); clearLots.mockResolvedValue([]); });
 
   it("stores both sets and the winner, and releases the court in the same locked group-stage transaction", async () => {
     const { tx, writes } = useMatch(unplayed);
@@ -35,6 +35,13 @@ describe("saving a group result", () => {
     expect(release).toHaveBeenCalledExactlyOnceWith(tx, "match");
     expect(clearLots).toHaveBeenCalledExactlyOnceWith(tx, "tournament");
     expect(withLock).toHaveBeenCalledExactlyOnceWith(expect.any(Function), false, "groups", expect.stringContaining("only during the group stage"));
+  });
+
+  it("tells the organizer when a correction deleted a recorded lot outcome", async () => {
+    useMatch({ ...unplayed, resultType: "normal" });
+    expect(await saveGroupResult("match", score([21, 1], [21, 1]), true)).toEqual({ ok: true, message: "Result saved." });
+    clearLots.mockResolvedValue(["Group A"]);
+    expect(await saveGroupResult("match", score([21, 1], [21, 1]), true)).toMatchObject({ ok: true, notice: expect.stringContaining("lot outcome for Group A was deleted") });
   });
 
   it("stores a draw without a winner when correcting a result", async () => {

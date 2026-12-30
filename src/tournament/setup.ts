@@ -7,7 +7,8 @@ import { normalizeName, validateStartReadiness } from "@/src/tournament/setup-va
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Tournament = typeof tournaments.$inferSelect;
-export type ActionResult = { ok: true; message?: string } | { ok: false; message: string; field?: string };
+/** `notice` is a side effect of a successful save that the organizer must be told about. */
+export type ActionResult = { ok: true; message?: string; notice?: string } | { ok: false; message: string; field?: string };
 const failure = (message: string, field?: string): ActionResult => ({ ok: false, message, field });
 const stageLockMessage = "The group stage has started, so tournament setup can no longer be edited. Use a reset to return to preparation.";
 export function getRequiredStageFailure(currentStage: string, requiredStage: string, message: string): string | null {

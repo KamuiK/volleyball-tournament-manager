@@ -38,7 +38,7 @@ describe("semifinals section", () => {
     expect(saveLots).not.toHaveBeenCalled();
     choose(3, "B");
     fireEvent.click(button("Save lot outcome"));
-    await waitFor(() => expect(saveLots).toHaveBeenCalledExactlyOnceWith("Group A", ["C", "B"]));
+    await waitFor(() => expect(saveLots).toHaveBeenCalledExactlyOnceWith("Group A", ["C", "B"], false));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Semifinals" })).toHaveFocus());
   });
 
@@ -52,6 +52,18 @@ describe("semifinals section", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it("keeps the rejection visible when the refreshed tie is different or gone", async () => {
+    saveLots.mockResolvedValue({ ok: false, message: "The tie changed." });
+    const { rerender } = render(<SemifinalsSection standings={standings(tie(false))} semifinals={blocked} open />);
+    choose(2, "C"); choose(3, "B");
+    fireEvent.click(button("Save lot outcome"));
+    await screen.findByRole("alert");
+    rerender(<SemifinalsSection standings={standings({ ...tie(false), teams: [team("B"), team("C"), team("D")] })} semifinals={blocked} open />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The tie changed.");
+    rerender(<SemifinalsSection standings={standings(null)} semifinals={ready} open />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The tie changed.");
+  });
+
   it("shows a recorded outcome and replaces it only after confirmation", async () => {
     saveLots.mockResolvedValue({ ok: true });
     render(<SemifinalsSection standings={standings(tie(true))} semifinals={ready} open />);
@@ -62,7 +74,7 @@ describe("semifinals section", () => {
     expect(saveLots).not.toHaveBeenCalled();
     expect(screen.getByText(/Replace the recorded order for Group A, Team B, Team C, with Team C, Team B\?/)).toBeInTheDocument();
     fireEvent.click(button("Confirm"));
-    await waitFor(() => expect(saveLots).toHaveBeenCalledExactlyOnceWith("Group A", ["C", "B"]));
+    await waitFor(() => expect(saveLots).toHaveBeenCalledExactlyOnceWith("Group A", ["C", "B"], true));
   });
 
   it("starts the semifinals with the confirmed qualifiers only after confirmation", async () => {

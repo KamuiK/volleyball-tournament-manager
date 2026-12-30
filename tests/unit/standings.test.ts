@@ -79,6 +79,22 @@ describe("group standings", () => {
       expect(withLots(drawnTie, [3, "D"], [4, "C"])).toEqual(tied);
     });
 
+    it("orders a tie of three teams at rank 2", () => {
+      // A beats everyone; B, C, and D draw with each other and lose to A by the same score.
+      const draw = (home: string, away: string) => match(home, away, [21, 20], [20, 21]);
+      const threeTied = [...["B", "C", "D"].map((id) => match("A", id, [21, 5], [21, 5])), draw("B", "C"), draw("C", "D"), draw("D", "B")];
+      expect(withLots(threeTied)).toEqual(["1A", "2B=", "2C=", "2D="]);
+      expect(withLots(threeTied, [2, "D"], [3, "B"], [4, "C"])).toEqual(["1A", "2D*", "3B*", "4C*"]);
+    });
+
+    it("keeps head-to-head ahead of lots for the same two teams", () => {
+      const direct = [match("A", "B", [15, 21], [15, 21]), match("A", "C", [21, 15], [21, 15]), match("B", "D", [15, 21], [15, 21])];
+      const plain = withLots(direct);
+      const a = plain.findIndex((row) => row.includes("A")), b = plain.findIndex((row) => row.includes("B"));
+      expect(b).toBe(a - 1);
+      expect(withLots(direct, [b + 1, "A"], [a + 1, "B"])).toEqual(plain);
+    });
+
     it("never overrides an order that the criteria already decide", () => {
       expect(withLots([match("A", "B", [21, 15], [21, 15]), match("C", "D", [21, 20], [21, 20])], [1, "C"], [2, "A"])).toEqual(["1A", "2C", "3D", "4B"]);
     });

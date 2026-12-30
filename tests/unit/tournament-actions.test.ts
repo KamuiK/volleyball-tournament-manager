@@ -93,12 +93,12 @@ describe("protected organizer setup actions", () => {
   it("authorizes lot outcomes and the semifinal start, and validates their input", async () => {
     const ids = ["9f4baf18-c03b-44cd-a375-821bdd01e818", "7d63ea62-31cb-4b6a-9f7d-e99b6f59318b", "0a1f6f0e-93a5-4b7e-8c53-6e1c1f4f7a01", "0a1f6f0e-93a5-4b7e-8c53-6e1c1f4f7a02"];
     vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
-    await expect(saveLotOutcomeAction("Group A", ids)).rejects.toThrow("AccessDenied");
+    await expect(saveLotOutcomeAction("Group A", ids, false)).rejects.toThrow("AccessDenied");
     vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
     await expect(startSemifinalsAction(ids)).rejects.toThrow("AccessDenied");
-    expect(await saveLotOutcomeAction("Group C", ids)).toMatchObject({ ok: false });
-    expect(await saveLotOutcomeAction("Group A", ["", ids[0]!])).toMatchObject({ ok: false });
-    expect(await saveLotOutcomeAction("Group A", null as never)).toMatchObject({ ok: false });
+    expect(await saveLotOutcomeAction("Group C", ids, false)).toMatchObject({ ok: false });
+    expect(await saveLotOutcomeAction("Group A", ["", ids[0]!], false)).toMatchObject({ ok: false });
+    expect(await saveLotOutcomeAction("Group A", null as never, false)).toMatchObject({ ok: false });
     expect(await startSemifinalsAction(ids.slice(0, 3))).toMatchObject({ ok: false });
     expect(await startSemifinalsAction(undefined as never)).toMatchObject({ ok: false });
     expect(saveLotOutcome).not.toHaveBeenCalled();
@@ -106,9 +106,9 @@ describe("protected organizer setup actions", () => {
 
     vi.mocked(saveLotOutcome).mockResolvedValue({ ok: true });
     vi.mocked(startSemifinals).mockResolvedValue({ ok: true });
-    expect(await saveLotOutcomeAction("Group B", ids)).toEqual({ ok: true });
+    expect(await saveLotOutcomeAction("Group B", ids, true)).toEqual({ ok: true });
     expect(await startSemifinalsAction(ids)).toEqual({ ok: true });
-    expect(saveLotOutcome).toHaveBeenCalledWith("Group B", ids);
+    expect(saveLotOutcome).toHaveBeenCalledWith("Group B", ids, true);
     expect(startSemifinals).toHaveBeenCalledWith(ids);
     expect(revalidatePath).toHaveBeenCalledTimes(2);
   });

@@ -41,16 +41,16 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-08 lots and semifinals on con
 
       expect((await saveGroupResult(drawn, score([21, 15], [15, 21]), false)).ok).toBe(true);
       expect((await saveGroupResult(second, score([21, 10], [21, 10]), false)).ok).toBe(true);
-      expect(await saveLotOutcome("Group A", [a2, a1])).toMatchObject({ ok: false, message: expect.stringContaining("Complete every") });
+      expect(await saveLotOutcome("Group A", [a2, a1], false)).toMatchObject({ ok: false, message: expect.stringContaining("Complete every") });
       expect((await saveGroupResult(third, score([21, 10], [21, 10]), false)).ok).toBe(true);
       expect(await startSemifinals([a1, b2, b1, a2])).toMatchObject({ ok: false, message: expect.stringContaining("Group B: 1 of 1 matches has no result.") });
       expect((await saveGroupResult(matchB, score([21, 1], [21, 1]), false)).ok).toBe(true);
       expect(await startSemifinals([a1, b2, b1, a2])).toMatchObject({ ok: false, message: expect.stringContaining("record the lot outcome for WP08 A1 and WP08 A2") });
 
-      expect(await saveLotOutcome("Group A", [a2, a3])).toMatchObject({ ok: false });
+      expect(await saveLotOutcome("Group A", [a2, a3], false)).toMatchObject({ ok: false });
       expect(await lots()).toEqual([]);
-      expect((await saveLotOutcome("Group A", [a1, a2])).ok).toBe(true);
-      expect((await saveLotOutcome("Group A", [a2, a1])).ok).toBe(true);
+      expect((await saveLotOutcome("Group A", [a1, a2], false)).ok).toBe(true);
+      expect((await saveLotOutcome("Group A", [a2, a1], true)).ok).toBe(true);
       expect(await lots()).toEqual([[1, a2, 1], [2, a1, 2]]);
       const resolved = await loadGroupMatches();
       expect(resolved?.standings[0]?.rows.map((row) => [row.rank, row.teamName, row.byLot])).toEqual([[1, "WP08 A2", true], [2, "WP08 A1", true], [3, "WP08 A3", false]]);
@@ -59,7 +59,7 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-08 lots and semifinals on con
       // A correction elsewhere keeps the lots; one that ends the tie deletes them.
       expect((await saveGroupResult(matchB, score([21, 2], [21, 2]), true)).ok).toBe(true);
       expect(await lots()).toHaveLength(2);
-      expect((await saveGroupResult(third, score([21, 11], [21, 10]), true)).ok).toBe(true);
+      expect(await saveGroupResult(third, score([21, 11], [21, 10]), true)).toMatchObject({ ok: true, notice: expect.stringContaining("Group A was deleted") });
       expect(await lots()).toEqual([]);
 
       expect(await startSemifinals([a2, b2, b1, a1])).toMatchObject({ ok: false, message: expect.stringContaining("qualified teams changed") });
@@ -71,7 +71,7 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-08 lots and semifinals on con
       expect(tournament?.current_stage).toBe("semifinals");
 
       expect(await saveGroupResult(drawn, score([21, 1], [21, 1]), true)).toMatchObject({ ok: false, message: expect.stringContaining("only during the group stage") });
-      expect(await saveLotOutcome("Group A", [a1, a2])).toMatchObject({ ok: false, message: expect.stringContaining("only during the group stage") });
+      expect(await saveLotOutcome("Group A", [a1, a2], false)).toMatchObject({ ok: false, message: expect.stringContaining("only during the group stage") });
       expect((await loadGroupMatches())?.rounds.flatMap((round) => round.matches)).toHaveLength(4);
     } finally {
       if (fixtureCreated) await query`delete from tournaments where id = ${tournamentId} and name = ${name}`;
