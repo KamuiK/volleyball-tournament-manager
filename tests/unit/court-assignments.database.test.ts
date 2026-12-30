@@ -62,6 +62,11 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-06 court assignments on confi
       await query`update court_assignments set released_at = now() where match_id = ${m1}`;
       expect((await loadUpcomingGames())?.games).toEqual([]);
       await query`update court_assignments set released_at = null where match_id = ${m1}`;
+      expect((await assignMatchToCourt(m2, c2)).ok).toBe(true);
+      await query`update matches set sequence = 99 where id = ${m1}`;
+      expect((await loadUpcomingGames())?.games.map((game) => game.homeTeamName)).toEqual([`WP06 ${token} Team 3`, `WP06 ${token} Team 1`]);
+      await query`update matches set sequence = 1 where id = ${m1}`;
+      expect((await removeMatchAssignment(m2)).ok).toBe(true);
       const courtConflict = await assignMatchToCourt(m2, c1);
       expect(courtConflict).toMatchObject({ ok: false });
       expect(courtConflict.message).toContain(`WP06 ${token} Court 1`);

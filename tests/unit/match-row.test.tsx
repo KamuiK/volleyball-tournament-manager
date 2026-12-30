@@ -36,6 +36,7 @@ describe("organizer match row", () => {
     fireEvent.change(select(), { target: { value: "court-1" } });
     expect(await screen.findByText("Saving…")).toBeInTheDocument();
     expect(select()).toHaveValue("court-1");
+    expect(within(select()).getByRole("option", { name: "Court 2" })).toBeDisabled();
     fireEvent.change(select(), { target: { value: "court-2" } });
     expect(assign).toHaveBeenCalledOnce();
     expect(assign).toHaveBeenCalledWith("match-1", "court-1");
@@ -75,6 +76,28 @@ describe("organizer match row", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it("clears a failure once court assignments change", async () => {
+    assign.mockResolvedValue({ ok: false, message: "Conflict" });
+    const { rerender } = render(<MatchRow match={match} courts={[court(1), court(2, true)]} canAssign />);
+    fireEvent.change(select(), { target: { value: "court-1" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Conflict");
+    await waitFor(() => expect(select()).toHaveValue(""));
+    rerender(<MatchRow match={{ ...match }} courts={[court(1), court(2, true)]} canAssign />);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    rerender(<MatchRow match={match} courts={[court(1), court(2)]} canAssign />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(select()).toBeValid();
+  });
+
+  it("keeps the rejection message when the refreshed match is read-only", async () => {
+    assign.mockResolvedValue({ ok: false, message: "Match is already completed." });
+    const { rerender } = render(<MatchRow match={match} courts={[court(1)]} canAssign />);
+    fireEvent.change(select(), { target: { value: "court-1" } });
+    await screen.findByRole("alert");
+    rerender(<MatchRow match={{ ...match, resultType: "normal" }} courts={[court(1)]} canAssign />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Match is already completed.");
+  });
+
   it("reverts and names the match and court when the request itself fails", async () => {
     move.mockRejectedValue(new Error("network"));
     render(<MatchRow match={onCourt1} courts={[court(1, true), court(2)]} canAssign />);
@@ -89,6 +112,7 @@ describe("organizer match row", () => {
     render(<MatchRow match={onCourt1} courts={[court(1, true)]} canAssign />);
     fireEvent.click(removeButton()!);
     expect(screen.getByText(/Remove match Alpine vs Bears from court “Court 1”\?/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     expect(remove).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

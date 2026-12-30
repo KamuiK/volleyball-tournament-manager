@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { assignMatchToCourtAction, moveMatchToCourtAction, removeMatchAssignmentAction } from "@/app/organizer/actions";
 import { Badge, Button, InlineConfirm, InlineMessage, RowState, UiIcon } from "@/app/organizer/setup-ui";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
@@ -22,6 +22,8 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
   const [confirmRemove, setConfirmRemove] = useState(false);
   const inFlightRef = useRef(false);
   const selectRef = useRef<HTMLSelectElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const failedAvailabilityRef = useRef<string | null>(null);
 
   const matchName = `${match.homeTeamName} vs ${match.awayTeamName}`;
   const completed = match.resultType !== "unplayed";
@@ -30,6 +32,18 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
   const errorId = `court-error-${match.id}`;
   const noCourtAvailable = savedCourtId === "" && courts.every((court) => court.occupied);
   const failed = result?.ok === false;
+  const availability = `${savedCourtId}|${courts.map((court) => `${court.id}:${court.occupied}`).join("|")}`;
+
+  // Keep a failure through its own refresh, then clear it once assignments change, because it may no longer be true.
+  useEffect(() => {
+    if (pending || !failed) failedAvailabilityRef.current = null;
+    else if (failedAvailabilityRef.current === null) failedAvailabilityRef.current = availability;
+    else if (failedAvailabilityRef.current !== availability) setResult(null);
+  }, [pending, failed, availability]);
+
+  useEffect(() => {
+    if (confirmRemove) confirmRef.current?.querySelector("button")?.focus();
+  }, [confirmRemove]);
 
   function save(nextCourtId: string, unconfirmedMessage: string, action: () => Promise<SaveResult>) {
     if (inFlightRef.current || pending) return;
@@ -98,7 +112,7 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
             {courtId === "" && <option value="">{courts.length === 0 ? "No courts" : noCourtAvailable ? "No free court" : "Unassigned"}</option>}
             {courts.map((court) => {
               const taken = court.occupied && court.id !== savedCourtId;
-              return <option key={court.id} value={court.id} disabled={taken}>{court.name}{taken ? " (occupied)" : ""}</option>;
+              return <option key={court.id} value={court.id} disabled={taken || (pending && court.id !== courtId)}>{court.name}{taken ? " (occupied)" : ""}</option>;
             })}
           </select>
           <UiIcon name="chevron" size={16} />
@@ -108,12 +122,12 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
         {savedCourtId !== "" && !confirmRemove && <Button variant="small" className={styles.remove} type="button" disabled={pending} aria-label={`Remove ${matchName} from court ${match.assignment?.courtName}`} onClick={() => setConfirmRemove(true)}>Remove</Button>}
       </div>
     </> : <span className={styles.courtName}>{match.assignment ? <><span className="sr-only">Court: </span>{match.assignment.courtName}</> : null}</span>}
-    {editable && confirmRemove && savedCourtId !== "" && <InlineConfirm
+    {editable && confirmRemove && savedCourtId !== "" && <div ref={confirmRef} className={styles.feedback}><InlineConfirm
       title={`remove ${matchName} from court ${match.assignment?.courtName}`}
       consequence={`Remove match ${matchName} from court “${match.assignment?.courtName}”? The court becomes free and the match leaves the public upcoming games.`}
       onCancel={() => { setConfirmRemove(false); selectRef.current?.focus(); }}
       onConfirm={removeAssignment}
-    />}
-    {editable && result?.ok === false && <div className={styles.feedback}><InlineMessage id={errorId} tone="danger">{result.message}</InlineMessage></div>}
+    /></div>}
+    {result?.ok === false && <div className={styles.feedback}><InlineMessage id={errorId} tone="danger">{result.message}</InlineMessage></div>}
   </li>;
 }
