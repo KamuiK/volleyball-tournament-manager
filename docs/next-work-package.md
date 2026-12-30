@@ -1,6 +1,6 @@
-# Volleyball Tournament Manager — WP-07 handoff
+# Volleyball Tournament Manager — WP-08 handoff
 
-Last updated: 30 December 2026 (WP-06 Step B implemented, PR open)
+Last updated: 30 December 2026 (WP-07 implemented, PR open)
 
 ## Purpose
 
@@ -11,11 +11,10 @@ Note: D-30 (14 December 2026) changed qualification to the top two per group wit
 ## Current status
 
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
-- WP-01, WP-02A, WP-02, WP-03, WP-04, WP-05: complete.
-  - WP-05 was merged on 12 December 2026 through pull request #1 (merge commit 47b1824). Details: `docs/10-sprint-plan.md`, WP-05 completion record.
-- WP-06 — Court assignment and public upcoming games: in progress. The plan was approved on 15 December 2026 (D-29, D-31 in `docs/05-open-questions.md`). Step A (assignment rules, server actions, loader, tests; commit f569376, 30 December 2026) is complete. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is implemented on branch `wp-06-court-assignment-ui`, PR open. WP-06 is complete once that is merged.
-- WP-07 — Group results, validation, and standings: next, not started. It depends on WP-06 being merged to `main`.
-- WP-08 and later: not started.
+- WP-01 through WP-06: complete. WP-06 Step B was merged on 30 December 2026 through pull request #4 (merge commit 3b0fd59). Details: `docs/10-sprint-plan.md`.
+- WP-07 — Group results, validation, and standings: implemented on branch `wp-07-group-results`, PR open. Complete once merged.
+- WP-08 — Tie resolution, stage transitions, and locking: next, not started. It depends on WP-07 being merged to `main`.
+- WP-09 and later: not started.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -50,28 +49,37 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - `loadGroupMatches` returns each match's assignment and the court list with occupancy.
 - `src/tournament/setup.ts` changed only to export the transaction type and locking helper and to add a stage-aware guard.
 - A database-gated test on the confirmed development Neon branch passed (assign, move, remove, conflicts, release idempotence, parallel assignment to the same court and the same team). No schema, migration, or dependency change.
-- No result or forfeit code calls the release function yet (WP-07 and WP-10).
+- `saveGroupResult` (WP-07) calls the release function; forfeits (WP-10) must do the same.
 
 ## What WP-06 Step B delivered
 
-- `app/organizer/group-matches/match-row.tsx`: client row with the court select, Remove with inline confirmation, and per-row saving, saved, and failed states. Completed and forfeit matches already render a status chip and their court without controls; WP-07 adds the score.
+- `app/organizer/group-matches/match-row.tsx`: client row with the court select, Remove with inline confirmation, and per-row saving, saved, and failed states. Completed and forfeit matches render a status chip, the score, and their court without court controls.
 - `app/organizer/group-matches/view.tsx`: courts panel and assignment rules.
 - `src/tournament/upcoming-games.ts` and `app/upcoming/`: public page. The loader returns no internal IDs and covers stage `groups` only; extend it when knockout matches become assignable.
 - `loadGroupMatches` also returns `resultType`.
 - `tests/e2e/setup.spec.ts` covers assign, public listing, and remove (local only).
 
-## WP-07 scope reference
+## What WP-07 delivered
 
-Sources: `docs/03-functional-requirements.md` (FR-04, FR-06), `docs/10-sprint-plan.md` (Sprint 2).
+- `src/tournament/group-scoring.ts`: group score validation, sets won, and score text; shared by client and server.
+- `src/tournament/standings.ts`: pure FR-04 ranking. Rows still equal after head-to-head share a `rank` and have `tied: true`.
+- `src/tournament/group-results.ts`: `saveGroupResult` (locked transaction, stage `groups` only, releases the court) and `loadPublicStandings` (no internal IDs).
+- `loadGroupMatches` also returns `sets` per match and `standings` per group with a `provisional` flag.
+- `app/organizer/group-matches/result-form.tsx`: entry and correction form. `app/standings/`: public page and the shared table.
+- A saved result can be corrected but not cleared back to unplayed. `court_assignments` keeps one row per match, so clearing would also need a rule for the released row.
 
-- Saving a result must call `releaseMatchAssignment(tx, matchId)` in the same transaction, under the current-tournament row lock. Any writer to `court_assignments` needs that lock.
-- Saving a result should also refresh `/organizer/group-matches`; `/upcoming` is rendered per request and needs nothing.
-- `court_assignments` holds one row per match, including released ones. A match returned to `unplayed` after release could be neither assigned nor removed with the current rules. Decide in WP-07 whether a saved result can be cleared at all.
-- Result entry does not require a prior court assignment.
+## WP-08 scope reference
+
+Sources: `docs/03-functional-requirements.md` (FR-04, FR-05, FR-07), `docs/10-sprint-plan.md` (Sprint 3).
+
+- A tie needs a recorded lot outcome only when it affects ranks 1 and 2 or the cut between 2 and 3: a `tied` block starting at rank 1 or 2 in a completed group.
+- `lot_decisions` exists but is unused. Its unique index allows one row per tournament, group, and rank position. Check that this fits three or more tied teams before planning; a change is a schema question.
+- A correction can change a tie after lots were recorded. Decide what happens to the recorded outcome.
+- Leaving stage `groups` already blocks result and assignment writes, because both require that stage. `matches.locked_at` is unused.
 
 ## Remaining planning items
 
-- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B if that was not done before the merge.
+- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 if that was not done before the merges.
 - The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
 
 ## WP-04 carry-forward items
@@ -90,11 +98,11 @@ Sources: `docs/03-functional-requirements.md` (FR-04, FR-06), `docs/10-sprint-pl
 
 ## Boundaries
 
-- Do not implement scoring, standings, later stage transitions, knockout progression, resets, public auto-updating, or deployment unless the named work package covers it.
+- Do not implement knockout scoring, later stage transitions, knockout progression, resets, public auto-updating, or deployment unless the named work package covers it.
 - Any schema or migration change must be explained first and approved. Preserve the court-assignment court foreign key's `ON DELETE NO ACTION` and `DEFERRABLE INITIALLY DEFERRED` behavior.
 - Never use production data or expose secrets, credentials, or private configuration. Run database checks only against the confirmed development Neon branch. Do not weaken the development-target guard or give CI database credentials.
 - Do not merge, push to `main`, or perform production operations without explicit approval.
 
 ## Starting the next package
 
-Open Claude Code in the repository and enter `/wp 07`.
+Open Claude Code in the repository and enter `/wp 08`.

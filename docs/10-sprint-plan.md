@@ -11,7 +11,8 @@
 - WP-03 is complete as of 10 November 2026.
 - WP-04 is complete as of 12 December 2026, declared by the product owner. Commits: 4427cba (10 November 2026), b1ff6a2 (11 November 2026), ec0f6bb (Step A UI design, 11 December 2026), 4b92d23 (court-rename fix) and 4866be5 (authenticated organizer E2E and development database guard), both 11 December 2026. See the WP-04 completion record.
 - WP-05 is complete as of 12 December 2026, merged through pull request #1 (merge commit 47b1824). See the WP-05 completion record.
-- WP-06 is in progress, delivered in two steps (D-31). Step A (court assignment rules, server actions, loader, tests) is complete as of 30 December 2026, commit f569376. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is implemented, PR open, as of 30 December 2026. See the WP-06 completion records.
+- WP-06 is complete as of 30 December 2026. Step A: commit f569376. Step B: merged through pull request #4 (merge commit 3b0fd59). See the WP-06 completion records.
+- WP-07 is implemented on branch `wp-07-group-results`, PR open, as of 30 December 2026. See the WP-07 record.
 - D-30 (top two per group qualify directly to semifinals) is reflected in this plan and the requirements as of 30 December 2026.
 - The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents. Decisions D9–D17 were added on 11 December 2026.
 - A work package starts only when the product owner names it, which approves it through to an open pull request (D-32).
@@ -135,8 +136,8 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-03 | Organizer authentication and authorization | M | WP-02 | Complete; 10 November 2026 |
 | WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | Complete; 12 December 2026 (final commits 4b92d23, 4866be5) |
 | WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Complete; 12 December 2026 (PR #1, merge commit 47b1824) |
-| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | In progress; Step A complete 30 December 2026 (f569376); Step B (organizer UI and public `/upcoming`) implemented, PR open |
-| WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started |
+| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | Complete; 30 December 2026 (f569376; PR #4, merge commit 3b0fd59) |
+| WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Implemented 30 December 2026, PR open |
 | WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Not started |
 | WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Not started |
 | WP-10 | Third place, forfeits, and placements | M | WP-09; uses WP-02A patterns | Not started |
@@ -233,9 +234,9 @@ Step A completed on 30 December 2026, committed directly to `main` as f569376 "f
 - An accidental `wp06-step-a.diff` file was committed with the step; it is to be removed.
 - Not recorded: actual effort and exact final test counts.
 
-### WP-06 Step B record (implemented, PR open)
+### WP-06 Step B completion record
 
-Implemented on 30 December 2026 on branch `wp-06-court-assignment-ui`. Not complete until merged.
+Implemented on 30 December 2026 on branch `wp-06-court-assignment-ui` and merged the same day through pull request #4 (merge commit 3b0fd59).
 
 - Organizer: `/organizer/group-matches` has a court select per match (saves on change, reverts on failure), a Remove button with inline confirmation, and a courts panel with free and occupied courts. Controls exist only in stage `groups` and for uncompleted matches; the server rules from Step A stay authoritative.
 - Public: `/upcoming` lists assigned uncompleted group matches with teams, group and round, and court. No login, no internal IDs, rendered per request. The home page links to it.
@@ -244,6 +245,19 @@ Implemented on 30 December 2026 on branch `wp-06-court-assignment-ui`. Not compl
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout and save flow were checked in a browser with in-memory data at 320, 640, 700, 1000, and 1300px, and at 200% text size at 320 and 640px.
 - Not verified: the database-gated tests (including the new checks of the public loader) and the authenticated E2E suite (extended with assign, publish, and remove) were not run, because the development database variables were not set.
 - Known issue outside this package: on the setup page, section headings have a large blank gap at 640px and below, caused by the shared `.section-head__copy` flex basis. It is overridden on the group matches page only.
+
+### WP-07 record (implemented, PR open)
+
+Implemented on 30 December 2026 on branch `wp-07-group-results`. Not complete until merged.
+
+- Scoring: `src/tournament/group-scoring.ts` holds the group score rules (exactly two sets; one team at 21, the other at 0–20) and is shared by the form and the server.
+- Saving: `saveGroupResult` in `src/tournament/group-results.ts` stores both sets, the result type, and the winner (none for a draw) and calls `releaseMatchAssignment`, all in one row-locked transaction that requires stage `groups`. A saved result is replaced only when the request says it is a correction. Forfeits cannot be overwritten with set scores.
+- Standings: `src/tournament/standings.ts` calculates the FR-04 ranking from saved sets; nothing derived is stored. Teams still equal after head-to-head share a rank and are flagged `tied` for WP-08.
+- Organizer: score entry, correction with confirmation, and standings on `/organizer/group-matches`.
+- Public: `/standings` shows group standings and completed results. No login, no internal IDs, rendered per request. The home page links to it.
+- No schema, migration, or dependency change.
+- Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with in-memory data from 320 to 1400px, and at 200% text size at 320, 420, and 640px.
+- Not verified: the database-gated tests (including the new `group-results.database.test.ts`) and the authenticated E2E suite (extended with entering, publishing, and correcting a result) were not run, because the development database variables were not set.
 
 ## Rehearsal checklist
 
@@ -263,4 +277,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete. WP-06 is implemented with its Step B pull request open. Next after the merge: WP-07 — Group results, validation, and standings. It starts when the product owner names it (D-32).
+WP-01 through WP-06 are complete. WP-07 is implemented with its pull request open. Next after the merge: WP-08 — Tie resolution, stage transitions, and locking. It starts when the product owner names it (D-32).
