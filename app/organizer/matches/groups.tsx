@@ -14,6 +14,7 @@ const rules = [
   "Matches can move to a free court only.",
   "Saving a result frees the court and both teams.",
   "Results do not need a court assignment first.",
+  "A forfeit counts as 2–0 with 21–0, 21–0.",
   "Round order does not restrict when matches are played."
 ];
 

@@ -1,6 +1,11 @@
 .content { padding: var(--space-6) var(--space-8) var(--space-8); }
 .empty, .note { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-body); }
 .note { margin-top: var(--space-4); font-size: var(--font-size-row); }
+.sectionHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-8) 0 var(--space-2); }
+.sectionHead h2 { margin: 0; font-size: var(--font-size-section); font-weight: var(--font-weight-heading); }
+.placements { margin: 0; padding: 0; border-top: var(--border-width) solid var(--color-border); list-style: none; font-size: var(--font-size-row); }
+.placements li { display: flex; flex-wrap: wrap; min-height: var(--setup-row-min-height); align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3); border-bottom: var(--border-width) solid var(--color-border); }
+.placements .slot { flex: 0 0 7rem; }
 .container { min-width: 0; container-type: inline-size; }
 .bracket { display: grid; gap: var(--space-4) var(--space-8); margin: 0; padding: 0; list-style: none; }
 .bracket > li { min-width: 0; }
@@ -17,6 +22,7 @@
   .bracket { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .semifinal { position: relative; grid-column: 1; }
   .final { position: relative; grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .thirdPlace { grid-column: 2; }
   /* Connectors: each semifinal reaches half the gap, a vertical line joins them, and the final picks it up. */
   .semifinal::after, .final::before { position: absolute; width: calc(var(--space-8) / 2); border-color: var(--color-border-strong); content: ""; }
   .semifinal::after { left: 100%; height: calc(50% + var(--space-4) / 2); border-right: var(--border-width) solid var(--color-border-strong); }

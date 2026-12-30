@@ -15,9 +15,10 @@ import OrganizerMatchesPage, { dynamic } from "@/app/organizer/matches/page";
 import OrganizerMatchesLoading from "@/app/organizer/matches/loading";
 import nextConfig from "@/next.config";
 import { buildBracket } from "@/src/tournament/bracket";
+import { getPlacements } from "@/src/tournament/placements";
 
 const tournament = (currentStage: string) => ({ id: "tournament", name: "Summer Cup", currentStage });
-const knockout = (currentStage: string) => ({ tournament: tournament(currentStage), semifinals: [], final: null, finalStatus: { blockers: [], finalists: null }, bracket: buildBracket([]), courts: [] });
+const knockout = (currentStage: string) => ({ tournament: tournament(currentStage), semifinals: [], final: null, thirdPlace: null, placements: getPlacements([], false), finalStatus: { blockers: [], finalists: null }, bracket: buildBracket([], false), courts: [] });
 const open = (stage?: string | string[]) => OrganizerMatchesPage({ searchParams: Promise.resolve({ stage }) });
 const tab = (name: string) => within(screen.getByRole("navigation", { name: "Match stages" })).getByRole("link", { name });
 

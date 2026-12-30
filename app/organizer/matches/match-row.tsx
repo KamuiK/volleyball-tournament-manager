@@ -6,6 +6,7 @@ import { assignMatchToCourtAction, moveMatchToCourtAction, removeMatchAssignment
 import { Badge, Button, InlineConfirm, InlineMessage, RowState, UiIcon } from "@/app/organizer/setup-ui";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 import { countSetsWon } from "@/src/tournament/group-scoring";
+import { ForfeitForm } from "./forfeit-form";
 import { ResultForm } from "./result-form";
 import styles from "./matches.module.css";
 
@@ -26,7 +27,7 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<SaveResult | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const [resultFormOpen, setResultFormOpen] = useState(false);
+  const [resultForm, setResultForm] = useState<"scores" | "forfeit" | null>(null);
   const [resultSaved, setResultSaved] = useState(false);
   const [resultNotice, setResultNotice] = useState<string | null>(null);
   const inFlightRef = useRef(false);
@@ -39,8 +40,6 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
   const matchName = `${match.homeTeamName} vs ${match.awayTeamName}`;
   const completed = match.resultType !== "unplayed";
   const editable = canAssign && !completed;
-  // Forfeits are not corrected through set scores (WP-10).
-  const canEnterResult = canAssign && match.resultType !== "forfeit";
   const setsWon = match.sets && countSetsWon(match.sets);
   const selectId = `court-${match.id}`;
   const errorId = `court-error-${match.id}`;
@@ -60,14 +59,14 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
   }, [confirmRemove]);
 
   useEffect(() => {
-    if (resultFormOpen || !restoreResultFocusRef.current) return;
+    if (resultForm || !restoreResultFocusRef.current) return;
     restoreResultFocusRef.current = false;
     resultButtonRef.current?.querySelector("button")?.focus();
-  }, [resultFormOpen]);
+  }, [resultForm]);
 
   function closeResultForm(saved: boolean, notice?: string) {
     restoreResultFocusRef.current = true;
-    setResultFormOpen(false);
+    setResultForm(null);
     setResultSaved(saved);
     setResultNotice(notice ?? null);
     if (saved) setResult(null);
@@ -153,7 +152,7 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
       {match.assignment && <span className={styles.courtName}><span className="sr-only">Court: </span>{match.assignment.courtName}</span>}
     </div>}
     <div className={styles.actions}>
-      {canEnterResult && !resultFormOpen && <span ref={resultButtonRef}><Button variant="small" type="button" aria-label={`${completed ? "Correct" : "Enter"} result for ${matchName}`} onClick={() => { setResultSaved(false); setResultNotice(null); setResultFormOpen(true); }}>{completed ? "Correct" : "Result"}</Button></span>}
+      {canAssign && !resultForm && <span ref={resultButtonRef}><Button variant="small" type="button" aria-label={`${completed ? "Correct" : "Enter"} result for ${matchName}`} onClick={() => { setResultSaved(false); setResultNotice(null); setResultForm("scores"); }}>{completed ? "Correct" : "Result"}</Button></span>}
       {editable && savedCourtId !== "" && !confirmRemove && <Button variant="small" className={styles.remove} type="button" disabled={pending} aria-label={`Remove ${matchName} from court ${match.assignment?.courtName}`} onClick={() => setConfirmRemove(true)}>Remove</Button>}
     </div>
     {resultNotice && <div className={styles.feedback}><InlineMessage>{resultNotice}</InlineMessage></div>}
@@ -164,15 +163,27 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
       onConfirm={removeAssignment}
     /></div>}
     {result?.ok === false && <div className={styles.feedback}><InlineMessage id={errorId} tone="danger">{result.message}</InlineMessage></div>}
-    {resultFormOpen && <div className={styles.feedback}><ResultForm
+    {resultForm === "scores" && <div className={styles.feedback}><ResultForm
       matchId={match.id}
       homeTeamName={match.homeTeamName}
       awayTeamName={match.awayTeamName}
       savedSets={match.sets}
+      savedForfeit={match.resultType === "forfeit"}
       knockout={match.knockoutLabel !== undefined}
-      open={canEnterResult}
+      open={canAssign}
       onSaved={(notice) => closeResultForm(true, notice)}
       onCancel={() => closeResultForm(false)}
+      onForfeit={() => setResultForm("forfeit")}
+    /></div>}
+    {resultForm === "forfeit" && <div className={styles.feedback}><ForfeitForm
+      matchId={match.id}
+      homeTeamName={match.homeTeamName}
+      awayTeamName={match.awayTeamName}
+      savedSets={match.sets}
+      open={canAssign}
+      onSaved={(notice) => closeResultForm(true, notice)}
+      onCancel={() => closeResultForm(false)}
+      onEnterScores={() => setResultForm("scores")}
     /></div>}
   </li>;
 }

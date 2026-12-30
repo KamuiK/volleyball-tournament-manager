@@ -17,21 +17,24 @@ const rules = {
   knockout: "Knockout match: two sets to 21 with a two-point lead, at most 23 points (23–22 is valid). At one set each, a deciding set to 11 without a two-point lead."
 };
 
-export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, knockout, open, onSaved, onCancel }: {
+export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, savedForfeit, knockout, open, onSaved, onCancel, onForfeit }: {
   matchId: string;
   homeTeamName: string;
   awayTeamName: string;
   savedSets: SetScore[] | null;
+  /** The saved result is a forfeit, so its administrative score is not offered for editing. */
+  savedForfeit: boolean;
   /** Knockout matches have their own set rules and a deciding set at one set each. */
   knockout: boolean;
   /** False once the stage is locked: the entered scores stay visible but cannot be saved. */
   open: boolean;
   onSaved: (notice?: string) => void;
   onCancel: () => void;
+  onForfeit: () => void;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft[]>(() => (knockout ? [0, 1, 2] : [0, 1]).map((index) => {
-    const saved = savedSets?.[index];
+    const saved = savedForfeit ? undefined : savedSets?.[index];
     return saved ? { home: String(saved.homePoints), away: String(saved.awayPoints) } : { home: "", away: "" };
   }));
   const [errors, setErrors] = useState<(string | null)[]>([]);
@@ -126,13 +129,14 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, kno
       {!open && <InlineMessage tone="locked">The {knockout ? "stage of this match" : "group stage"} is closed, so this result can no longer be saved.</InlineMessage>}
       {failure && <InlineMessage tone="danger">{failure}</InlineMessage>}
       {!confirming && <div className={styles.formActions}>
+        <Button type="button" variant="tertiary" disabled={pending || !open} onClick={onForfeit}>Record a forfeit</Button>
         <Button type="button" disabled={pending} onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={pending || !open}>{pending ? "Saving…" : "Save result"}</Button>
       </div>}
     </form>
     {confirming && savedSets && <div ref={confirmRef}><InlineConfirm
       title={`replace the result of ${matchName}`}
-      consequence={`Replace the saved result of ${matchName}, ${formatScore(savedSets)}, with ${formatScore(toScore(visibleSets))}? ${knockout ? "The bracket" : "Standings"} and public results change immediately.`}
+      consequence={`Replace the saved ${savedForfeit ? "forfeit" : "result"} of ${matchName}, ${formatScore(savedSets)}, with ${formatScore(toScore(visibleSets))}? ${knockout ? "The bracket" : "Standings"} and public results change immediately.`}
       onCancel={() => { setConfirming(false); formRef.current?.querySelector("input")?.focus(); }}
       onConfirm={save}
     /></div>}

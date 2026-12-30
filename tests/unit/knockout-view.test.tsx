@@ -1,20 +1,21 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { refresh, requireOrganizer, loadPublic, saveGroup, saveKnockout, startFinal } = vi.hoisted(() => ({
-  refresh: vi.fn(), requireOrganizer: vi.fn(), loadPublic: vi.fn(), saveGroup: vi.fn(), saveKnockout: vi.fn(), startFinal: vi.fn()
+const { refresh, requireOrganizer, loadPublic, saveGroup, saveKnockout, startFinal, saveForfeit, setThirdPlace, finalize } = vi.hoisted(() => ({
+  refresh: vi.fn(), requireOrganizer: vi.fn(), loadPublic: vi.fn(), saveGroup: vi.fn(), saveKnockout: vi.fn(), startFinal: vi.fn(), saveForfeit: vi.fn(), setThirdPlace: vi.fn(), finalize: vi.fn()
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer }));
 vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
 vi.mock("@/src/tournament/knockout", () => ({ loadPublicBracket: loadPublic }));
-vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: saveGroup, saveKnockoutResultAction: saveKnockout, startFinalStageAction: startFinal }));
+vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: saveGroup, saveKnockoutResultAction: saveKnockout, startFinalStageAction: startFinal, saveForfeitAction: saveForfeit, setThirdPlaceAction: setThirdPlace, finalizeTournamentAction: finalize }));
 
 import BracketPage, { dynamic as bracketDynamic } from "@/app/bracket/page";
 import BracketError from "@/app/bracket/error";
 import BracketLoading from "@/app/bracket/loading";
 import { KnockoutView } from "@/app/organizer/matches/knockout";
 import { buildBracket } from "@/src/tournament/bracket";
+import { getPlacements } from "@/src/tournament/placements";
 
 type Data = Parameters<typeof KnockoutView>[0]["data"];
 const score = (...sets: [number, number][]) => sets.map(([homePoints, awayPoints]) => ({ homePoints, awayPoints }));
@@ -22,11 +23,13 @@ const semifinal = (number: number, homeTeamName: string, awayTeamName: string) =
   id: `sf-${number}`, label: `SF${number}`, name: `Semifinal ${number}`, open: true, homeTeamName, awayTeamName, resultType: "unplayed" as const, sets: null, assignment: null
 });
 const data = {
-  tournament: { id: "tournament", name: "Summer Cup", currentStage: "semifinals" },
+  tournament: { id: "tournament", name: "Summer Cup", currentStage: "semifinals", thirdPlaceEnabled: false },
   semifinals: [semifinal(1, "Alpine", "Bears"), semifinal(2, "Comets", "Drift")],
   final: null,
+  thirdPlace: null,
+  placements: getPlacements([], false),
   finalStatus: { blockers: ["Semifinal 1 has no result.", "Semifinal 2 has no result."], finalists: null },
-  bracket: buildBracket([]),
+  bracket: buildBracket([], false),
   courts: [{ id: "court-1", name: "Court 1", occupied: false, assignedMatch: null }]
 } as unknown as Data;
 const ready: Data = { ...data, finalStatus: { blockers: [], finalists: [{ teamId: "a", teamName: "Alpine" }, { teamId: "d", teamName: "Drift" }] } };
@@ -41,7 +44,7 @@ describe("organizer knockout tab", () => {
     render(<KnockoutView data={{ ...data, semifinals: [] }} />);
     expect(screen.getByRole("link", { name: "Go to group matches" })).toHaveAttribute("href", "/organizer/matches?stage=groups#semifinals");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /final/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /final stage|finalize/i })).not.toBeInTheDocument();
     expect(screen.getAllByText("To be determined")).toHaveLength(6);
   });
 
@@ -82,6 +85,94 @@ describe("organizer knockout tab", () => {
   });
 });
 
+describe("third place, forfeits, and placements", () => {
+  const final = { ...semifinal(3, "Alpine", "Drift"), label: "Final", name: "Final" };
+  const thirdPlace = { ...semifinal(4, "Bears", "Comets"), label: "3rd place", name: "Third-place match" };
+  const team = (name: string) => ({ teamId: name.toLowerCase(), teamName: name });
+  const rows = [1, 2, 3, 3].map((place, index) => ({ place: place as 1, joint: place === 3, team: team(["Alpine", "Drift", "Bears", "Comets"][index]!) }));
+  const finalStage: Data = { ...data, tournament: { ...data.tournament, currentStage: "final_stage" }, semifinals: data.semifinals.map((match) => ({ ...match, open: false })), final };
+  const enabled: Data = { ...finalStage, tournament: { ...finalStage.tournament, thirdPlaceEnabled: true }, thirdPlace };
+  const decided: Data = { ...finalStage, placements: { rows, differences: [{ teamName: "Bears", difference: -4 }, { teamName: "Comets", difference: -4 }], blockers: [] } };
+
+  it("turns the match on without confirmation and off again when nothing is lost", async () => {
+    setThirdPlace.mockResolvedValue({ ok: true });
+    const { rerender } = render(<KnockoutView data={finalStage} />);
+    fireEvent.click(button("Turn on third-place match"));
+    await waitFor(() => expect(setThirdPlace).toHaveBeenLastCalledWith(true, false));
+    rerender(<KnockoutView data={enabled} />);
+    expect(screen.getByRole("list", { name: "Third-place match" })).toHaveTextContent("Bears");
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off third-place match" }));
+    await waitFor(() => expect(setThirdPlace).toHaveBeenLastCalledWith(false, false));
+  });
+
+  it("confirms discarding a saved result or a court assignment, naming what is lost", async () => {
+    setThirdPlace.mockResolvedValue({ ok: true });
+    const { rerender } = render(<KnockoutView data={{ ...enabled, thirdPlace: { ...thirdPlace, resultType: "normal", sets: score([21, 10], [21, 12]) } }} />);
+    fireEvent.click(button("Turn off third-place match"));
+    expect(setThirdPlace).not.toHaveBeenCalled();
+    expect(screen.getByText(/saved result of Bears vs Comets, 2–0 \(21–10, 21–12\), is discarded/)).toBeInTheDocument();
+    fireEvent.click(button("Confirm"));
+    await waitFor(() => expect(setThirdPlace).toHaveBeenCalledExactlyOnceWith(false, true));
+    rerender(<KnockoutView data={{ ...enabled, thirdPlace: { ...thirdPlace, assignment: { courtId: "court-1", courtName: "Court 1", active: true } } }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off third-place match" }));
+    expect(screen.getByText(/removed from court “Court 1”/)).toBeInTheDocument();
+    fireEvent.click(button("Confirm"));
+    await waitFor(() => expect(setThirdPlace).toHaveBeenLastCalledWith(false, false));
+  });
+
+  it("records a forfeit separately from scores, only after a team is chosen and confirmed", async () => {
+    saveForfeit.mockResolvedValue({ ok: true });
+    render(<KnockoutView data={finalStage} />);
+    fireEvent.click(button("Enter result for Alpine vs Drift"));
+    fireEvent.click(button("Record a forfeit"));
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Alpine" })).toHaveFocus();
+    fireEvent.click(button("Save forfeit"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose the team that forfeits.");
+    fireEvent.click(screen.getByRole("radio", { name: "Drift" }));
+    fireEvent.click(button("Save forfeit"));
+    expect(saveForfeit).not.toHaveBeenCalled();
+    expect(screen.getByText(/Record a forfeit by Drift\? Alpine wins 2–0/)).toBeInTheDocument();
+    fireEvent.click(button("Confirm"));
+    await waitFor(() => expect(saveForfeit).toHaveBeenCalledExactlyOnceWith("sf-3", "away", false));
+    await waitFor(() => expect(button("Enter result for Alpine vs Drift")).toHaveFocus());
+  });
+
+  it("corrects a forfeit with empty score fields and names it when replacing", () => {
+    render(<KnockoutView data={{ ...finalStage, final: { ...final, resultType: "forfeit", sets: score([21, 0], [21, 0]) } }} />);
+    fireEvent.click(button("Correct result for Alpine vs Drift"));
+    expect(screen.getByLabelText("Alpine, set 1 points")).toHaveValue("");
+    fill({ "Alpine, set 1": "21", "Drift, set 1": "10", "Alpine, set 2": "21", "Drift, set 2": "10" });
+    fireEvent.click(button("Save result"));
+    expect(screen.getByText(/Replace the saved forfeit of Alpine vs Drift, 2–0/)).toBeInTheDocument();
+  });
+
+  it("lists what blocks finalizing", () => {
+    render(<KnockoutView data={{ ...finalStage, placements: { ...data.placements, blockers: ["The final has no result."] } }} />);
+    expect(button("Finalize tournament")).toBeDisabled();
+    expect(screen.getByText("The final has no result.")).toBeInTheDocument();
+  });
+
+  it("finalizes with the confirmed placements and explains a joint third place", async () => {
+    finalize.mockResolvedValue({ ok: true });
+    render(<KnockoutView data={decided} />);
+    expect(within(screen.getByRole("list", { name: "Placements" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["1st placeAlpine", "2nd placeDrift", "Joint 3rd placeBears", "Joint 3rd placeComets"]);
+    expect(screen.getByText(/Bears −4, Comets −4\. The difference is equal.*no fourth place/)).toBeInTheDocument();
+    fireEvent.click(button("Finalize tournament"));
+    expect(finalize).not.toHaveBeenCalled();
+    expect(screen.getByText(/Alpine in 1st place, Drift in 2nd place, Bears in joint 3rd place, Comets in joint 3rd place\?.*cannot be reopened/)).toBeInTheDocument();
+    fireEvent.click(button("Confirm"));
+    await waitFor(() => expect(finalize).toHaveBeenCalledExactlyOnceWith([{ place: 1, teamId: "alpine" }, { place: 2, teamId: "drift" }, { place: 3, teamId: "bears" }, { place: 3, teamId: "comets" }]));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Placements" })).toHaveFocus());
+  });
+
+  it("offers no changes once finalized", () => {
+    render(<KnockoutView data={{ ...decided, tournament: { ...decided.tournament, currentStage: "finalized" }, final: { ...final, open: false, resultType: "normal", sets: score([21, 10], [21, 10]) } }} />);
+    expect(screen.getByText(/The tournament is finalized/)).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getAllByRole("button")).toEqual([button("Sign out")]);
+  });
+});
+
 describe("knockout result entry", () => {
   const open = () => { render(<KnockoutView data={data} />); fireEvent.click(button("Enter result for Alpine vs Bears")); };
 
@@ -117,7 +208,7 @@ describe("knockout result entry", () => {
 describe("public bracket page", () => {
   it("shows slots, results, and the winner without login or controls", async () => {
     const match = { stage: "semifinals" as const, resultType: "normal" as const, homeTeamId: "1", homeTeamName: "Alpine", awayTeamId: "2", awayTeamName: "Bears", winnerTeamId: "2", sets: score([21, 15], [15, 21], [9, 11]) };
-    loadPublic.mockResolvedValue({ tournamentName: "Summer Cup", ...buildBracket([match]) });
+    loadPublic.mockResolvedValue({ tournamentName: "Summer Cup", ...buildBracket([match], false), placements: { finalized: false, thirdPlaceEnabled: false, rows: [{ place: 1, joint: false, teamName: null }], differences: null } });
     render(await BracketPage());
     expect(bracketDynamic).toBe("force-dynamic");
     expect(requireOrganizer).not.toHaveBeenCalled();

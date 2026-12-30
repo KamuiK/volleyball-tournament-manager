@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { loadPublicBracket } from "@/src/tournament/knockout";
 import { Bracket } from "./bracket";
+import { Placements, PlacementsBadge } from "./placements";
 import styles from "./bracket.module.css";
 
 type PublicBracket = Awaited<ReturnType<typeof loadPublicBracket>>;
@@ -19,7 +20,11 @@ export function BracketShell({ tournamentName, busy, children }: { tournamentNam
 export function BracketView({ data }: { data: PublicBracket }) {
   if (!data) return <BracketShell><p className={styles.empty}>There is no current tournament.</p></BracketShell>;
   return <BracketShell tournamentName={data.tournamentName}>
-    <Bracket semifinals={data.semifinals} final={data.final} headingLevel="h2" />
+    <Bracket semifinals={data.semifinals} final={data.final} thirdPlace={data.thirdPlace} headingLevel="h2" />
+    <section aria-labelledby="placements-heading">
+      <div className={styles.sectionHead}><h2 id="placements-heading">Placements</h2><PlacementsBadge {...data.placements} /></div>
+      <Placements {...data.placements} />
+    </section>
     <p className={styles.note}>Reload this page to see the latest results.</p>
   </BracketShell>;
 }

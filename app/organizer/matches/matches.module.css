@@ -34,6 +34,12 @@
 .setRow strong { align-self: end; font-weight: var(--font-weight-label); text-align: center; overflow-wrap: anywhere; }
 .setLabel { font-weight: var(--font-weight-heading); }
 .setRow input { height: 44px; text-align: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.forfeitTeams { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; font-size: var(--font-size-row); }
+.forfeitTeams legend { margin-bottom: var(--space-1); padding: 0; font-weight: var(--font-weight-heading); }
+.forfeitTeams label { display: flex; min-height: 44px; align-items: center; gap: var(--space-3); overflow-wrap: anywhere; }
+.forfeitTeams input { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; accent-color: var(--color-primary); }
+.forfeitTeams span { min-width: 0; }
+.spaced { margin-top: var(--space-4); }
 .setError { grid-column: 1 / -1; }
 .formActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .formActions button { min-height: 44px; }
