@@ -106,7 +106,7 @@ When a dialog opens, move focus into it and keep keyboard focus within it until 
 - Use secondary styles for less prominent actions.
 - Use destructive styles only for actions that delete, discard, reset, or irreversibly change data.
 - Disable submit controls while a save is in progress to prevent duplicate submissions.
-- Keep button labels specific: for example, “Save result”, “Remove assignment”, or “Start quarterfinals”.
+- Keep button labels specific: for example, “Save result”, “Remove assignment”, or “Start semifinals”.
 
 ### Destructive actions
 
@@ -349,7 +349,7 @@ These are low-fidelity specifications, not final visual designs. Each screen mus
 **Required states:**
 
 - Bracket slots before participants are known.
-- Quarterfinal, semifinal, and final progression.
+- Semifinal and final progression.
 - Result display and entry access where authorized.
 - Locked-stage indication.
 - Empty or not-yet-known participant states.

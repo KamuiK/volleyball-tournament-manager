@@ -6,6 +6,8 @@
       "Bash(npm run typecheck)",
       "Bash(npm test)",
       "Bash(npm run build)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm run test:e2e:ci)",
       "Bash(git status)",
       "Bash(git status *)",
       "Bash(git diff)",
@@ -15,6 +17,7 @@
       "Bash(git show)",
       "Bash(git show *)",
       "Bash(git fetch)",
+      "Bash(git fetch origin)",
       "Bash(git ls-files)",
       "Bash(git ls-files *)",
       "Bash(git rev-parse *)",
@@ -23,9 +26,30 @@
       "Bash(git branch -a)",
       "Bash(git branch -v)",
       "Bash(git branch -vv)",
-      "Bash(git branch -avv)"
+      "Bash(git branch -avv)",
+      "Bash(git switch wp-*)",
+      "Bash(git switch -c wp-*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push origin wp-*)",
+      "Bash(git push -u origin wp-*)",
+      "Bash(gh pr list)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr create *)"
     ],
-    "ask": ["Bash(git commit)", "Bash(git commit *)", "Bash(git push)", "Bash(git push *)"],
-    "deny": ["Read(**/.env*)", "Read(**/*.env)"]
+    "ask": [
+      "Bash(git commit *--amend*)",
+      "Bash(git push)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:*main)",
+      "Bash(git push *--force*)",
+      "Bash(git push * -f)",
+      "Bash(git push -f *)",
+      "Bash(git push *--delete*)"
+    ],
+    "deny": ["Read(**/.env*)", "Read(**/*.env)", "Bash(gh pr merge)", "Bash(gh pr merge *)"]
   }
 }

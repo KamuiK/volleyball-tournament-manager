@@ -14,7 +14,7 @@ Provide a mobile-first web application for operating one current amateur mixed-v
 
 ## Tournament context
 - 10–12 teams, two groups: 5+5, 5+6, or 6+6.
-- Each group plays a single round robin; its top four qualify for quarterfinals.
+- Each group plays a single round robin; its top two qualify directly for the semifinals.
 - Team information consists only of team names.
 - Mixed-team composition and skill eligibility are enforced outside the application.
 - Paper score sheets are collected and entered by one active operator/client after matches.
