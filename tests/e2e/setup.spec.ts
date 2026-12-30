@@ -93,8 +93,8 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expect(page.locator(".court-row").nth(0).locator(".court-row__state")).toContainText("Saved");
   await expectNoHorizontalOverflow(page);
 
-  await page.getByRole("link", { name: "View group matches" }).click();
-  await expect(page).toHaveURL(/\/organizer\/group-matches$/);
+  await page.getByRole("link", { name: "View matches" }).click();
+  await expect(page).toHaveURL(/\/organizer\/matches\?stage=groups$/);
   await expect(page.getByRole("heading", { name: "Rounds" })).toBeVisible();
   const firstRound = page.getByRole("region", { name: "Round 1" });
   await expect(firstRound.getByText("4 matches")).toBeVisible();
@@ -205,7 +205,7 @@ test("authenticated organizer completes tournament setup at mobile width", async
 
   // WP-09: assign and score the semifinals, start the final stage, and publish the bracket.
   await semifinals.getByRole("link", { name: "Go to knockout matches" }).click();
-  await expect(page).toHaveURL(/\/organizer\/knockout$/);
+  await expect(page).toHaveURL(/\/organizer\/matches\?stage=knockout$/);
   const semifinalRows = page.getByRole("list", { name: "Semifinals", exact: true }).getByRole("listitem");
   await expect(semifinalRows).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Start final stage" })).toBeDisabled();

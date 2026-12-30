@@ -65,9 +65,8 @@ describe("protected organizer setup actions", () => {
     expect(await moveMatchToCourtAction(matchId, courtId)).toEqual({ ok: true });
     expect(await removeMatchAssignmentAction(matchId)).toEqual({ ok: true });
     expect(requireOrganizer).toHaveBeenCalledTimes(3);
-    expect(revalidatePath).toHaveBeenCalledTimes(6);
-    expect(revalidatePath).toHaveBeenCalledWith("/organizer/group-matches");
-    expect(revalidatePath).toHaveBeenCalledWith("/organizer/knockout");
+    expect(revalidatePath).toHaveBeenCalledTimes(3);
+    expect(revalidatePath).toHaveBeenCalledWith("/organizer/matches");
   });
 
   it("does not run protected assignment mutations when authorization redirects", async () => {
@@ -90,7 +89,7 @@ describe("protected organizer setup actions", () => {
     vi.mocked(saveGroupResult).mockResolvedValueOnce({ ok: true });
     expect(await saveGroupResultAction(matchId, score, true)).toEqual({ ok: true });
     expect(saveGroupResult).toHaveBeenLastCalledWith(matchId, score, true);
-    expect(revalidatePath).toHaveBeenCalledWith("/organizer/group-matches");
+    expect(revalidatePath).toHaveBeenCalledWith("/organizer/matches");
   });
 
   it("authorizes lot outcomes and the semifinal start, and validates their input", async () => {
@@ -113,7 +112,7 @@ describe("protected organizer setup actions", () => {
     expect(await startSemifinalsAction(ids)).toEqual({ ok: true });
     expect(saveLotOutcome).toHaveBeenCalledWith("Group B", ids, true);
     expect(startSemifinals).toHaveBeenCalledWith(ids);
-    expect(revalidatePath).toHaveBeenCalledTimes(4);
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
   });
 
   it("authorizes knockout results and the final start, and validates their input", async () => {

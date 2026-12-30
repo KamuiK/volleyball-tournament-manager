@@ -80,9 +80,9 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 ## What WP-09 delivered
 
 - `src/tournament/knockout-scoring.ts` (FR-05 set rules) and `src/tournament/bracket.ts` (final readiness and the bracket): pure and shared.
-- `src/tournament/knockout.ts`: `saveKnockoutResult`, `startFinalStage`, `loadKnockout`, and `loadPublicBracket`. `src/tournament/match-results.ts`: the write path shared with group results. `src/tournament/court-availability.ts`: the courts list shared by both organizer pages.
+- `src/tournament/knockout.ts`: `saveKnockoutResult`, `startFinalStage`, `loadKnockout`, and `loadPublicBracket`. `src/tournament/match-results.ts`: the write path shared with group results. `src/tournament/court-availability.ts`: the courts list shared by both match tabs.
 - `openMatchStages` in `src/tournament/stage-labels.ts` decides which matches can be assigned and scored in each tournament stage.
-- `app/organizer/knockout/` and the public `app/bracket/`. `MatchRow` and `ResultForm` handle group and knockout matches.
+- `app/organizer/matches/` (D-34): one page with a Groups and a Knockout tab. `shell.tsx` is the shared frame, `groups.tsx` and `knockout.tsx` are the tabs. It replaces `app/organizer/group-matches/`, so older sections of this file that name that folder or address now refer to this one. The public bracket is `app/bracket/`. `MatchRow` and `ResultForm` handle group and knockout matches.
 - The final is stored as one `matches` row with stage `final`; the winner of semifinal 1 is the home team.
 
 ## WP-10 scope reference

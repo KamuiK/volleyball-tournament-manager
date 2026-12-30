@@ -6,7 +6,7 @@ import { Badge, Button, InlineConfirm, InlineMessage, LinkButton } from "@/app/o
 import { useSave } from "@/app/organizer/use-save";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 import { formatTiedTeams, type QualificationTie } from "@/src/tournament/qualification";
-import styles from "./group-matches.module.css";
+import styles from "./matches.module.css";
 
 type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
 
@@ -40,7 +40,7 @@ export function SemifinalsSection({ standings, semifinals, open }: Pick<GroupMat
     </div></div>
     <div className={styles.semifinals}>
       {!open && <InlineMessage tone="locked">The group stage is closed. Group results, standings, and lot outcomes are locked.</InlineMessage>}
-      {!open && <div><LinkButton href="/organizer/knockout">Go to knockout matches</LinkButton></div>}
+      {!open && <div><LinkButton href="/organizer/matches?stage=knockout">Go to knockout matches</LinkButton></div>}
       {standings.map(({ group, tie }) => <Fragment key={group}>{tie && <TieResolution
         key={`${group}-${tie.resolved}-${tie.firstRank}-${tie.teams.map((team) => team.teamId).join()}`}
         group={group} tie={tie} open={open} onSaved={focusHeading} setFailure={(message) => setLotFailures((current) => ({ ...current, [group]: message }))}

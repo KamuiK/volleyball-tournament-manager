@@ -5,7 +5,7 @@ const { saveResult, refresh } = vi.hoisted(() => ({ saveResult: vi.fn(), refresh
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: saveResult }));
 
-import { MatchRow } from "@/app/organizer/group-matches/match-row";
+import { MatchRow } from "@/app/organizer/matches/match-row";
 
 type Match = Parameters<typeof MatchRow>[0]["match"];
 const match: Match = { id: "match-1", group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", sets: null, assignment: null };

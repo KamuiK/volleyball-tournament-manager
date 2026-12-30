@@ -1,24 +1,22 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { refresh, requireOrganizer, load, loadPublic, saveGroup, saveKnockout, startFinal } = vi.hoisted(() => ({
-  refresh: vi.fn(), requireOrganizer: vi.fn(), load: vi.fn(), loadPublic: vi.fn(), saveGroup: vi.fn(), saveKnockout: vi.fn(), startFinal: vi.fn()
+const { refresh, requireOrganizer, loadPublic, saveGroup, saveKnockout, startFinal } = vi.hoisted(() => ({
+  refresh: vi.fn(), requireOrganizer: vi.fn(), loadPublic: vi.fn(), saveGroup: vi.fn(), saveKnockout: vi.fn(), startFinal: vi.fn()
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer }));
 vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
-vi.mock("@/src/tournament/knockout", () => ({ loadKnockout: load, loadPublicBracket: loadPublic }));
+vi.mock("@/src/tournament/knockout", () => ({ loadPublicBracket: loadPublic }));
 vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: saveGroup, saveKnockoutResultAction: saveKnockout, startFinalStageAction: startFinal }));
 
 import BracketPage, { dynamic as bracketDynamic } from "@/app/bracket/page";
 import BracketError from "@/app/bracket/error";
 import BracketLoading from "@/app/bracket/loading";
-import OrganizerKnockoutPage, { dynamic } from "@/app/organizer/knockout/page";
-import OrganizerKnockoutLoading from "@/app/organizer/knockout/loading";
-import { KnockoutView } from "@/app/organizer/knockout/view";
+import { KnockoutView } from "@/app/organizer/matches/knockout";
 import { buildBracket } from "@/src/tournament/bracket";
 
-type Data = NonNullable<Parameters<typeof KnockoutView>[0]["data"]>;
+type Data = Parameters<typeof KnockoutView>[0]["data"];
 const score = (...sets: [number, number][]) => sets.map(([homePoints, awayPoints]) => ({ homePoints, awayPoints }));
 const semifinal = (number: number, homeTeamName: string, awayTeamName: string) => ({
   id: `sf-${number}`, label: `SF${number}`, name: `Semifinal ${number}`, open: true, homeTeamName, awayTeamName, resultType: "unplayed" as const, sets: null, assignment: null
@@ -38,25 +36,10 @@ const fill = (values: Record<string, string>) => Object.entries(values).forEach(
 beforeEach(() => { vi.resetAllMocks(); });
 afterEach(cleanup);
 
-describe("organizer knockout page", () => {
-  it("checks authorization before loading and explains a missing tournament", async () => {
-    requireOrganizer.mockRejectedValueOnce(new Error("redirect:/login"));
-    await expect(OrganizerKnockoutPage()).rejects.toThrow("redirect:/login");
-    expect(load).not.toHaveBeenCalled();
-    load.mockResolvedValue(null);
-    render(await OrganizerKnockoutPage());
-    expect(dynamic).toBe("force-dynamic");
-    expect(screen.getByRole("heading", { name: "No current tournament" })).toBeInTheDocument();
-  });
-
-  it("has a loading state", () => {
-    render(<OrganizerKnockoutLoading />);
-    expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "true");
-  });
-
+describe("organizer knockout tab", () => {
   it("points to the group stage before the semifinals exist", () => {
     render(<KnockoutView data={{ ...data, semifinals: [] }} />);
-    expect(screen.getByRole("link", { name: "Go to group matches" })).toHaveAttribute("href", "/organizer/group-matches#semifinals");
+    expect(screen.getByRole("link", { name: "Go to group matches" })).toHaveAttribute("href", "/organizer/matches?stage=groups#semifinals");
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /final/i })).not.toBeInTheDocument();
     expect(screen.getAllByText("To be determined")).toHaveLength(6);

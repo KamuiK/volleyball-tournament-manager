@@ -5,7 +5,7 @@ import { startFinalStageAction } from "@/app/organizer/actions";
 import { Button, InlineConfirm, InlineMessage } from "@/app/organizer/setup-ui";
 import { useSave } from "@/app/organizer/use-save";
 import type { getFinalStatus } from "@/src/tournament/bracket";
-import styles from "@/app/organizer/group-matches/group-matches.module.css";
+import styles from "./matches.module.css";
 
 export function StartFinal({ blockers, finalists }: ReturnType<typeof getFinalStatus>) {
   const confirmRef = useRef<HTMLDivElement>(null);

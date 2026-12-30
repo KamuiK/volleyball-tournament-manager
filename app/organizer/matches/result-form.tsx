@@ -6,7 +6,7 @@ import { saveGroupResultAction, saveKnockoutResultAction } from "@/app/organizer
 import { Button, InlineConfirm, InlineMessage } from "@/app/organizer/setup-ui";
 import { formatScore, getGroupSetError, type SetScore } from "@/src/tournament/group-scoring";
 import { getKnockoutSetError, needsDecidingSet } from "@/src/tournament/knockout-scoring";
-import styles from "./group-matches.module.css";
+import styles from "./matches.module.css";
 
 type Draft = { home: string; away: string };
 const sides = ["home", "away"] as const;

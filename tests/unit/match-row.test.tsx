@@ -5,7 +5,7 @@ const { assign, move, remove, refresh } = vi.hoisted(() => ({ assign: vi.fn(), m
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: assign, moveMatchToCourtAction: move, removeMatchAssignmentAction: remove, saveGroupResultAction: vi.fn() }));
 
-import { MatchRow } from "@/app/organizer/group-matches/match-row";
+import { MatchRow } from "@/app/organizer/matches/match-row";
 
 type Props = Parameters<typeof MatchRow>[0];
 const match: Props["match"] = {

@@ -1,6 +1,6 @@
 import { Badge } from "@/app/organizer/setup-ui";
 import type { loadCourtAvailability } from "@/src/tournament/court-availability";
-import styles from "./group-matches.module.css";
+import styles from "./matches.module.css";
 
 export function CourtsPanel({ courts }: { courts: Awaited<ReturnType<typeof loadCourtAvailability>> }) {
   const freeCount = courts.filter((court) => !court.occupied).length;

@@ -283,7 +283,7 @@ Implemented on 30 December 2026 on branch `wp-09-knockout-progression`. Not comp
 - Results: `saveKnockoutResult` in `src/tournament/knockout.ts` saves and corrects a semifinal in stage `semifinals` and the final in stage `final_stage`. Group and knockout results share one write path, `src/tournament/match-results.ts`, which also releases the court.
 - Transition: `startFinalStage` needs both semifinal results, compares the finalists with the ones the organizer confirmed, sets stage `final_stage`, and creates the final, all in one row-locked transaction. Semifinal results are locked from then on.
 - Court assignment and `/upcoming` cover the matches of the open stage (`openMatchStages` in `src/tournament/stage-labels.ts`).
-- Organizer: `/organizer/knockout` with semifinals, the confirmed final start, the final, the bracket, and court availability.
+- Organizer: one page, `/organizer/matches`, with a Groups tab (the former `/organizer/group-matches`) and a Knockout tab with semifinals, the confirmed final start, the final, and the bracket (D-34). Court availability is shown on both. The old address redirects.
 - Public: `/bracket` shows slots, teams, results, and winners. No login, no internal IDs, rendered per request. The home page links to it.
 - Not included: third place, forfeits, placements, and finalizing (WP-10); automatic updates (WP-11).
 - No schema, migration, or dependency change.

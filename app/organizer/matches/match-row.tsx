@@ -7,7 +7,7 @@ import { Badge, Button, InlineConfirm, InlineMessage, RowState, UiIcon } from "@
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 import { countSetsWon } from "@/src/tournament/group-scoring";
 import { ResultForm } from "./result-form";
-import styles from "./group-matches.module.css";
+import styles from "./matches.module.css";
 
 type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
 type GroupMatch = Omit<GroupMatchesData["rounds"][number]["matches"][number], "sequence" | "group"> & (

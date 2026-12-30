@@ -17,10 +17,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 function validIds(...ids: string[]) { return ids.every((id) => typeof id === "string" && uuidPattern.test(id)); }
 async function saveMatchChange(action: () => Promise<ActionResult>): Promise<ActionResult> {
   const result = await save(action);
-  if (result.ok) {
-    revalidatePath("/organizer/group-matches");
-    revalidatePath("/organizer/knockout");
-  }
+  if (result.ok) revalidatePath("/organizer/matches");
   return result;
 }
 
