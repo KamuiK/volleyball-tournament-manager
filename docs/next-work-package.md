@@ -1,6 +1,6 @@
-# Volleyball Tournament Manager — WP-06 handoff
+# Volleyball Tournament Manager — WP-07 handoff
 
-Last updated: 30 December 2026 (checkpoint)
+Last updated: 30 December 2026 (WP-06 Step B implemented, PR open)
 
 ## Purpose
 
@@ -13,8 +13,9 @@ Note: D-30 (14 December 2026) changed qualification to the top two per group wit
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
 - WP-01, WP-02A, WP-02, WP-03, WP-04, WP-05: complete.
   - WP-05 was merged on 12 December 2026 through pull request #1 (merge commit 47b1824). Details: `docs/10-sprint-plan.md`, WP-05 completion record.
-- WP-06 — Court assignment and public upcoming games: in progress. The plan was approved on 15 December 2026 (D-29, D-31 in `docs/05-open-questions.md`). Step A (assignment rules, server actions, loader, tests; commit f569376, 30 December 2026) is complete. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is next. `/wp 06` means Step B.
-- WP-07 and later: not started.
+- WP-06 — Court assignment and public upcoming games: in progress. The plan was approved on 15 December 2026 (D-29, D-31 in `docs/05-open-questions.md`). Step A (assignment rules, server actions, loader, tests; commit f569376, 30 December 2026) is complete. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is implemented on branch `wp-06-court-assignment-ui`, PR open. WP-06 is complete once that is merged.
+- WP-07 — Group results, validation, and standings: next, not started. It depends on WP-06 being merged to `main`.
+- WP-08 and later: not started.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -49,24 +50,29 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - `loadGroupMatches` returns each match's assignment and the court list with occupancy.
 - `src/tournament/setup.ts` changed only to export the transaction type and locking helper and to add a stage-aware guard.
 - A database-gated test on the confirmed development Neon branch passed (assign, move, remove, conflicts, release idempotence, parallel assignment to the same court and the same team). No schema, migration, or dependency change.
-- Known follow-ups for Step B: drop the "involving <team>" clause from court-conflict messages. No result or forfeit code calls the release function yet (WP-07 and WP-10).
+- No result or forfeit code calls the release function yet (WP-07 and WP-10).
 
-## WP-06 scope reference
+## What WP-06 Step B delivered
 
-Sources: `docs/03-functional-requirements.md` (FR-03), `docs/10-sprint-plan.md` (Sprint 2), `docs/12-ui-design-spec.md` (Screen: Group matches and court assignment).
+- `app/organizer/group-matches/match-row.tsx`: client row with the court select, Remove with inline confirmation, and per-row saving, saved, and failed states. Completed and forfeit matches already render a status chip and their court without controls; WP-07 adds the score.
+- `app/organizer/group-matches/view.tsx`: courts panel and assignment rules.
+- `src/tournament/upcoming-games.ts` and `app/upcoming/`: public page. The loader returns no internal IDs and covers stage `groups` only; extend it when knockout matches become assignable.
+- `loadGroupMatches` also returns `resultType`.
+- `tests/e2e/setup.spec.ts` covers assign, public listing, and remove (local only).
 
-- Organizer can manually assign an uncompleted match to a court, move it to a free court, and remove the assignment.
-- Server-side rules: one uncompleted assigned match per court, per team, and one court per match. Conflict messages name the team, court, and match.
-- One active assignment per team is application-level validation (not a database constraint).
-- Courts side panel shows free or occupied courts and the assigned match. Required UI states are listed in the UI spec.
-- Public upcoming games show assigned uncompleted matches only: teams, group/round, court. No queue, times, or live-start action.
-- Saving a result or forfeit releases the court and teams. WP-06 builds and tests the release function (decision 2 above); calling it on result or forfeit save belongs to WP-07 and WP-10.
-- Round order is guidance only; nothing may depend on earlier rounds being completed.
+## WP-07 scope reference
+
+Sources: `docs/03-functional-requirements.md` (FR-04, FR-06), `docs/10-sprint-plan.md` (Sprint 2).
+
+- Saving a result must call `releaseMatchAssignment(tx, matchId)` in the same transaction, under the current-tournament row lock. Any writer to `court_assignments` needs that lock.
+- Saving a result should also refresh `/organizer/group-matches`; `/upcoming` is rendered per request and needs nothing.
+- `court_assignments` holds one row per match, including released ones. A match returned to `unplayed` after release could be neither assigned nor removed with the current rules. Decide in WP-07 whether a saved result can be cleared at all.
+- Result entry does not require a prior court assignment.
 
 ## Remaining planning items
 
-- Step B review points: select-on-change saving with revert on failure, Remove with inline confirmation, public page exposes no IDs and renders dynamically without caching, and layout at 320px and 200% zoom.
-- The earlier concurrency question is resolved by Step A: all assignment writes take the tournament row lock, and the unique active-court index is a backstop. Any future writer to `court_assignments` (WP-07, WP-10) must use the same lock.
+- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B if that was not done before the merge.
+- The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
 
 ## WP-04 carry-forward items
 
@@ -91,4 +97,4 @@ Sources: `docs/03-functional-requirements.md` (FR-03), `docs/10-sprint-plan.md` 
 
 ## Starting the next package
 
-Open Claude Code in the repository and enter `/wp 06`.
+Open Claude Code in the repository and enter `/wp 07`.
