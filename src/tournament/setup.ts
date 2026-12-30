@@ -66,14 +66,15 @@ export async function loadSetup() {
 export async function withLockedTournament(
   operation: (tx: Transaction, tournament: Tournament) => Promise<ActionResult>,
   requireSetup = false,
-  requiredStage?: Tournament["currentStage"]
+  requiredStage?: Tournament["currentStage"],
+  requiredStageMessage = "Court assignments are available only during the group stage."
 ): Promise<ActionResult> {
   return db.transaction(async (tx) => {
     const tournament = await lockCurrentTournament(tx);
     if (!tournament) return failure("Current tournament is unavailable. Reload and try again.");
     if (requireSetup && tournament.currentStage !== "setup") return failure(stageLockMessage);
     if (requiredStage) {
-      const stageMessage = getRequiredStageFailure(tournament.currentStage, requiredStage, "Court assignments are available only during the group stage.");
+      const stageMessage = getRequiredStageFailure(tournament.currentStage, requiredStage, requiredStageMessage);
       if (stageMessage) return failure(stageMessage);
     }
     return operation(tx, tournament);
