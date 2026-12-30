@@ -26,7 +26,7 @@ describe("final readiness", () => {
 
 describe("bracket", () => {
   it("shows slots before any participant is known", () => {
-    const bracket = buildBracket([]);
+    const bracket = buildBracket([], false);
     expect(bracket.semifinals.map(({ name, home, away }) => [name, home, away])).toEqual([
       ["Semifinal 1", { slot: "A1", teamName: null }, { slot: "B2", teamName: null }],
       ["Semifinal 2", { slot: "B1", teamName: null }, { slot: "A2", teamName: null }]
@@ -34,13 +34,20 @@ describe("bracket", () => {
     expect(bracket.final).toEqual({ name: "Final", home: { slot: "Winner of semifinal 1", teamName: null }, away: { slot: "Winner of semifinal 2", teamName: null }, winner: null, sets: null, forfeit: false });
   });
   it("moves a semifinal winner into its slot of the final and shows results without IDs", () => {
-    const bracket = buildBracket([match("id-1", "id-2", { homeTeamName: "Alpine", awayTeamName: "Bears" }), won("id-3", "id-4", "id-4", { homeTeamName: "Comets", awayTeamName: "Drift" })]);
+    const bracket = buildBracket([match("id-1", "id-2", { homeTeamName: "Alpine", awayTeamName: "Bears" }), won("id-3", "id-4", "id-4", { homeTeamName: "Comets", awayTeamName: "Drift" })], false);
     expect(bracket.semifinals[1]).toMatchObject({ winner: "away", sets });
     expect([bracket.final.home.teamName, bracket.final.away.teamName]).toEqual([null, "Drift"]);
     expect(JSON.stringify(bracket)).not.toContain("id-");
   });
   it("uses the stored final once it exists", () => {
-    const bracket = buildBracket([won("A", "W", "A"), won("V", "B", "B"), won("A", "B", "B", { stage: "final", resultType: "forfeit" })]);
+    const bracket = buildBracket([won("A", "W", "A"), won("V", "B", "B"), won("A", "B", "B", { stage: "final", resultType: "forfeit" })], false);
+    expect(bracket.thirdPlace).toBeNull();
     expect(bracket.final).toMatchObject({ home: { teamName: "Team A" }, away: { teamName: "Team B" }, winner: "away", forfeit: true });
+  });
+  it("shows the semifinal losers in the third-place match only while it is enabled", () => {
+    const semifinals = [won("A", "W", "A"), match("V", "B")];
+    expect(buildBracket(semifinals, false).thirdPlace).toBeNull();
+    expect(buildBracket(semifinals, true).thirdPlace).toMatchObject({ home: { slot: "Loser of semifinal 1", teamName: "Team W" }, away: { slot: "Loser of semifinal 2", teamName: null }, winner: null });
+    expect(buildBracket([...semifinals, won("W", "B", "B", { stage: "third_place" })], true).thirdPlace).toMatchObject({ away: { teamName: "Team B" }, winner: "away" });
   });
 });

@@ -9,6 +9,11 @@ const toTeam = ({ teamId, teamName }: StandingsRow): QualificationTeam => ({ tea
 const joinNames = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 export const formatTiedTeams = (tie: QualificationTie) => joinNames(tie.teams.map((team) => team.teamName));
 
+/** Tells the organizer that a new result deleted lot outcomes, or nothing when it did not. */
+export const getClearedLotNotice = (groups: string[]) => groups.length > 0
+  ? { notice: `The recorded lot outcome for ${groups.join(" and ")} was deleted because this result changed the tie.` }
+  : {};
+
 /**
  * The tie that needs a lot outcome (FR-04): it affects ranks 1 and 2 or the cut between 2 and 3.
  * A tie has at least two teams, so a group can only have one that starts at rank 1 or 2.

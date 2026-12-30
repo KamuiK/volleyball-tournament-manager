@@ -2,6 +2,7 @@ import "server-only";
 import { loadGroupMatches } from "@/src/tournament/group-matches";
 import { validateGroupScore } from "@/src/tournament/group-scoring";
 import { storeMatchResult } from "@/src/tournament/match-results";
+import { getClearedLotNotice } from "@/src/tournament/qualification";
 import { clearObsoleteLotOutcomes } from "@/src/tournament/semifinals";
 import { withLockedTournament, type ActionResult } from "@/src/tournament/setup";
 
@@ -19,11 +20,7 @@ export async function saveGroupResult(matchId: string, scoreValue: unknown, repl
     const error = await storeMatchResult(tx, { tournamentId: tournament.id, matchId, stages: ["groups"], score: validated.score, replaceExisting });
     if (error) return failure(error);
     const cleared = await clearObsoleteLotOutcomes(tx, tournament.id);
-    return {
-      ok: true,
-      message: "Result saved.",
-      ...(cleared.length > 0 && { notice: `The recorded lot outcome for ${cleared.join(" and ")} was deleted because this result changed the tie.` })
-    };
+    return { ok: true, message: "Result saved.", ...getClearedLotNotice(cleared) };
   }, false, "groups", "Group results can be entered or corrected only during the group stage.");
 }
 
