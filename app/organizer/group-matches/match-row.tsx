@@ -5,6 +5,8 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import { assignMatchToCourtAction, moveMatchToCourtAction, removeMatchAssignmentAction } from "@/app/organizer/actions";
 import { Badge, Button, InlineConfirm, InlineMessage, RowState, UiIcon } from "@/app/organizer/setup-ui";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
+import { countSetsWon } from "@/src/tournament/group-scoring";
+import { ResultForm } from "./result-form";
 import styles from "./group-matches.module.css";
 
 type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
@@ -20,14 +22,21 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<SaveResult | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [resultFormOpen, setResultFormOpen] = useState(false);
+  const [resultSaved, setResultSaved] = useState(false);
   const inFlightRef = useRef(false);
   const selectRef = useRef<HTMLSelectElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
   const failedAvailabilityRef = useRef<string | null>(null);
+  const resultButtonRef = useRef<HTMLSpanElement>(null);
+  const restoreResultFocusRef = useRef(false);
 
   const matchName = `${match.homeTeamName} vs ${match.awayTeamName}`;
   const completed = match.resultType !== "unplayed";
   const editable = canAssign && !completed;
+  // Forfeits are not corrected through set scores (WP-10).
+  const canEnterResult = canAssign && match.resultType !== "forfeit";
+  const setsWon = match.sets && countSetsWon(match.sets);
   const selectId = `court-${match.id}`;
   const errorId = `court-error-${match.id}`;
   const noCourtAvailable = savedCourtId === "" && courts.every((court) => court.occupied);
@@ -45,11 +54,25 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
     if (confirmRemove) confirmRef.current?.querySelector("button")?.focus();
   }, [confirmRemove]);
 
+  useEffect(() => {
+    if (resultFormOpen || !restoreResultFocusRef.current) return;
+    restoreResultFocusRef.current = false;
+    resultButtonRef.current?.querySelector("button")?.focus();
+  }, [resultFormOpen]);
+
+  function closeResultForm(saved: boolean) {
+    restoreResultFocusRef.current = true;
+    setResultFormOpen(false);
+    setResultSaved(saved);
+    if (saved) setResult(null);
+  }
+
   function save(nextCourtId: string, unconfirmedMessage: string, action: () => Promise<SaveResult>) {
     if (inFlightRef.current || pending) return;
     inFlightRef.current = true;
     setConfirmRemove(false);
     setResult(null);
+    setResultSaved(false);
     startTransition(async () => {
       setOptimisticCourtId(nextCourtId);
       try {
@@ -94,34 +117,39 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
       {editable && (result
         ? <RowState state={result.ok ? "saved" : "failed"}>{result.ok ? "Saved" : "Failed"}</RowState>
         : pending && <RowState state="saving">Saving…</RowState>)}
+      {completed && resultSaved && <RowState state="saved">Saved</RowState>}
     </span>
-    {editable ? <>
-      <div className={styles.court}>
-        <label htmlFor={selectId} className={styles.courtLabel}>Court<span className="sr-only"> for {matchName}</span></label>
-        <div className="select-wrap">
-          <select
-            ref={selectRef}
-            id={selectId}
-            value={courtId}
-            disabled={noCourtAvailable}
-            aria-busy={pending}
-            aria-invalid={failed || undefined}
-            aria-describedby={failed ? errorId : undefined}
-            onChange={(event) => chooseCourt(event.target.value)}
-          >
-            {courtId === "" && <option value="">{courts.length === 0 ? "No courts" : noCourtAvailable ? "No free court" : "Unassigned"}</option>}
-            {courts.map((court) => {
-              const taken = court.occupied && court.id !== savedCourtId;
-              return <option key={court.id} value={court.id} disabled={taken || (pending && court.id !== courtId)}>{court.name}{taken ? " (occupied)" : ""}</option>;
-            })}
-          </select>
-          <UiIcon name="chevron" size={16} />
-        </div>
+    {editable ? <div className={styles.court}>
+      <label htmlFor={selectId} className={styles.courtLabel}>Court<span className="sr-only"> for {matchName}</span></label>
+      <div className="select-wrap">
+        <select
+          ref={selectRef}
+          id={selectId}
+          value={courtId}
+          disabled={noCourtAvailable}
+          aria-busy={pending}
+          aria-invalid={failed || undefined}
+          aria-describedby={failed ? errorId : undefined}
+          onChange={(event) => chooseCourt(event.target.value)}
+        >
+          {courtId === "" && <option value="">{courts.length === 0 ? "No courts" : noCourtAvailable ? "No free court" : "Unassigned"}</option>}
+          {courts.map((court) => {
+            const taken = court.occupied && court.id !== savedCourtId;
+            return <option key={court.id} value={court.id} disabled={taken || (pending && court.id !== courtId)}>{court.name}{taken ? " (occupied)" : ""}</option>;
+          })}
+        </select>
+        <UiIcon name="chevron" size={16} />
       </div>
-      <div className={styles.actions}>
-        {savedCourtId !== "" && !confirmRemove && <Button variant="small" className={styles.remove} type="button" disabled={pending} aria-label={`Remove ${matchName} from court ${match.assignment?.courtName}`} onClick={() => setConfirmRemove(true)}>Remove</Button>}
-      </div>
-    </> : <span className={styles.courtName}>{match.assignment ? <><span className="sr-only">Court: </span>{match.assignment.courtName}</> : null}</span>}
+    </div> : <div className={styles.outcome}>
+      {match.sets && setsWon && <span>
+        <strong><span className="sr-only">Result: </span>{setsWon.home}–{setsWon.away}{setsWon.home === setsWon.away && " draw"}</strong> {match.sets.map((set) => `${set.homePoints}–${set.awayPoints}`).join(", ")}
+      </span>}
+      {match.assignment && <span className={styles.courtName}><span className="sr-only">Court: </span>{match.assignment.courtName}</span>}
+    </div>}
+    <div className={styles.actions}>
+      {canEnterResult && !resultFormOpen && <span ref={resultButtonRef}><Button variant="small" type="button" aria-label={`${completed ? "Correct" : "Enter"} result for ${matchName}`} onClick={() => { setResultSaved(false); setResultFormOpen(true); }}>{completed ? "Correct" : "Result"}</Button></span>}
+      {editable && savedCourtId !== "" && !confirmRemove && <Button variant="small" className={styles.remove} type="button" disabled={pending} aria-label={`Remove ${matchName} from court ${match.assignment?.courtName}`} onClick={() => setConfirmRemove(true)}>Remove</Button>}
+    </div>
     {editable && confirmRemove && savedCourtId !== "" && <div ref={confirmRef} className={styles.feedback}><InlineConfirm
       title={`remove ${matchName} from court ${match.assignment?.courtName}`}
       consequence={`Remove match ${matchName} from court “${match.assignment?.courtName}”? The court becomes free and the match leaves the public upcoming games.`}
@@ -129,5 +157,14 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
       onConfirm={removeAssignment}
     /></div>}
     {result?.ok === false && <div className={styles.feedback}><InlineMessage id={errorId} tone="danger">{result.message}</InlineMessage></div>}
+    {resultFormOpen && <div className={styles.feedback}><ResultForm
+      matchId={match.id}
+      homeTeamName={match.homeTeamName}
+      awayTeamName={match.awayTeamName}
+      savedSets={match.sets}
+      open={canEnterResult}
+      onSaved={() => closeResultForm(true)}
+      onCancel={() => closeResultForm(false)}
+    /></div>}
   </li>;
 }
