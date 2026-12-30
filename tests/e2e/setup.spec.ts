@@ -8,7 +8,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 test("authenticated organizer completes tournament setup at mobile width", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/organizer");
@@ -101,4 +101,34 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expect(page.getByText(`${firstGroupATeam} has a bye`)).toBeVisible();
   await expect(page.getByText(`${firstGroupBTeam} has a bye`)).toBeVisible();
   await expectNoHorizontalOverflow(page);
+
+  // WP-06: assign, publish, and remove.
+  const courtName = "Court E2E After Start";
+  const courtsPanel = page.getByRole("region", { name: "Courts", exact: true });
+  const firstMatch = firstRound.getByRole("listitem").first();
+  const firstMatchCourt = firstMatch.getByRole("combobox");
+  await expect(courtsPanel.getByText("1 of 1 free")).toBeVisible();
+  await firstMatchCourt.selectOption({ label: courtName });
+  await expect(firstMatch.getByText("Saved")).toBeVisible();
+  await expect(firstMatchCourt.locator("option:checked")).toHaveText(courtName);
+  await expect(courtsPanel.getByText("Occupied", { exact: true })).toBeVisible();
+  await expect(firstRound.getByRole("listitem").nth(1).getByRole("combobox")).toBeDisabled();
+
+  const spectator = await page.context().browser()!.newContext({ viewport: { width: 320, height: 640 } });
+  const publicPage = await spectator.newPage();
+  await publicPage.goto("http://127.0.0.1:3217/upcoming");
+  const publicGames = publicPage.getByRole("list", { name: "Upcoming games" }).getByRole("listitem");
+  await expect(publicGames).toHaveCount(1);
+  await expect(publicGames.first()).toContainText(courtName);
+  await expectNoHorizontalOverflow(publicPage);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await firstMatch.getByRole("button", { name: /^Remove/ }).click();
+  await expectNoHorizontalOverflow(page);
+  await firstMatch.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(courtsPanel.getByText("1 of 1 free")).toBeVisible();
+  await expect(firstMatchCourt.locator("option:checked")).toHaveText("Unassigned");
+  await publicPage.reload();
+  await expect(publicPage.getByText("No games are assigned to a court right now.")).toBeVisible();
+  await spectator.close();
 });
