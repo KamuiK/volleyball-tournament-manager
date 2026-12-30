@@ -5,7 +5,7 @@ const { refresh, saveLots, start } = vi.hoisted(() => ({ refresh: vi.fn(), saveL
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/organizer/actions", () => ({ saveLotOutcomeAction: saveLots, startSemifinalsAction: start }));
 
-import { SemifinalsSection } from "@/app/organizer/group-matches/semifinals";
+import { SemifinalsSection } from "@/app/organizer/matches/semifinals";
 
 const team = (id: string) => ({ teamId: id, teamName: `Team ${id}` });
 const tie = (resolved: boolean, firstRank = 2) => ({ firstRank, resolved, teams: [team("B"), team("C")] });

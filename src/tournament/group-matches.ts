@@ -1,8 +1,9 @@
 import "server-only";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/src/db";
 import { courtAssignments, courts, groups, matches, matchSets, teamGroups, teams, tournaments } from "@/src/db/schema";
+import { loadCourtAvailability } from "@/src/tournament/court-availability";
 import { loadGroupTables } from "@/src/tournament/group-tables";
 import { getQualificationTie, getSemifinalStatus } from "@/src/tournament/qualification";
 
@@ -10,8 +11,6 @@ export async function loadGroupMatches() {
   const homeTeams = alias(teams, "home_team");
   const awayTeams = alias(teams, "away_team");
   const courtAssignmentCourts = alias(courts, "match_assignment_court");
-  const courtHomeTeams = alias(teams, "court_match_home_team");
-  const courtAwayTeams = alias(teams, "court_match_away_team");
   const firstSets = alias(matchSets, "first_set");
   const secondSets = alias(matchSets, "second_set");
   const [tournament] = await db.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
@@ -50,23 +49,7 @@ export async function loadGroupMatches() {
       .leftJoin(courtAssignmentCourts, eq(courtAssignmentCourts.id, courtAssignments.courtId))
       .where(and(eq(matches.tournamentId, tournament.id), eq(matches.stage, "groups")))
       .orderBy(asc(matches.roundNumber), asc(matches.sequence)),
-    db.select({
-      id: courts.id,
-      name: courts.name,
-      occupied: sql<boolean>`${courtAssignments.id} is not null`.as("occupied"),
-      matchId: matches.id,
-      homeTeamName: courtHomeTeams.name,
-      awayTeamName: courtAwayTeams.name,
-      groupLabel: groups.label,
-      roundNumber: matches.roundNumber
-    }).from(courts)
-      .leftJoin(courtAssignments, and(eq(courtAssignments.courtId, courts.id), isNull(courtAssignments.releasedAt)))
-      .leftJoin(matches, eq(matches.id, courtAssignments.matchId))
-      .leftJoin(courtHomeTeams, eq(courtHomeTeams.id, matches.homeTeamId))
-      .leftJoin(courtAwayTeams, eq(courtAwayTeams.id, matches.awayTeamId))
-      .leftJoin(groups, eq(groups.id, matches.groupId))
-      .where(eq(courts.tournamentId, tournament.id))
-      .orderBy(asc(courts.createdAt), asc(courts.id)),
+    loadCourtAvailability(tournament.id),
     loadGroupTables(db, tournament.id)
   ]);
 
@@ -123,17 +106,6 @@ export async function loadGroupMatches() {
       tie: openMatches === 0 ? getQualificationTie(rows) : null
     })),
     semifinals: getSemifinalStatus(groupTables),
-    courts: courtRows.map((court) => ({
-      id: court.id,
-      name: court.name,
-      occupied: court.occupied,
-      assignedMatch: court.matchId ? {
-        id: court.matchId,
-        homeTeamName: court.homeTeamName ?? "Unknown team",
-        awayTeamName: court.awayTeamName ?? "Unknown team",
-        group: court.groupLabel ?? "Unknown group",
-        roundNumber: court.roundNumber
-      } : null
-    }))
+    courts: courtRows
   };
 }

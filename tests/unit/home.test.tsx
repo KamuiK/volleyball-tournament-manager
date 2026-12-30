@@ -13,4 +13,5 @@ test("renders the application name and purpose", () => {
   ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Upcoming games" })).toHaveAttribute("href", "/upcoming");
   expect(screen.getByRole("link", { name: "Group standings and results" })).toHaveAttribute("href", "/standings");
+  expect(screen.getByRole("link", { name: "Knockout bracket" })).toHaveAttribute("href", "/bracket");
 });

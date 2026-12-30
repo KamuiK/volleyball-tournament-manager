@@ -1,45 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import { saveLotOutcomeAction, startSemifinalsAction } from "@/app/organizer/actions";
-import { Badge, Button, InlineConfirm, InlineMessage } from "@/app/organizer/setup-ui";
+import { Badge, Button, InlineConfirm, InlineMessage, LinkButton } from "@/app/organizer/setup-ui";
+import { useSave } from "@/app/organizer/use-save";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 import { formatTiedTeams, type QualificationTie } from "@/src/tournament/qualification";
-import styles from "./group-matches.module.css";
+import styles from "./matches.module.css";
 
 type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
-type SaveResult = Awaited<ReturnType<typeof startSemifinalsAction>>;
-
-/** Runs one save at a time and reports a failure, or null when a new attempt starts. */
-function useSave(unconfirmedMessage: string, onSaved: () => void, setFailure: (message: string | null) => void) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const inFlightRef = useRef(false);
-  function save(action: () => Promise<SaveResult>) {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
-    setFailure(null);
-    startTransition(async () => {
-      try {
-        const result = await action();
-        startTransition(() => {
-          if (result.ok) onSaved();
-          else {
-            setFailure(result.message);
-            // A rejected change usually means this page is out of date. Successful actions revalidate it themselves.
-            router.refresh();
-          }
-        });
-      } catch {
-        startTransition(() => setFailure(unconfirmedMessage));
-      } finally {
-        inFlightRef.current = false;
-      }
-    });
-  }
-  return { pending, save };
-}
 
 export function SemifinalsSection({ standings, semifinals, open }: Pick<GroupMatchesData, "standings" | "semifinals"> & {
   /** False once the group stage is locked. */
@@ -71,6 +40,7 @@ export function SemifinalsSection({ standings, semifinals, open }: Pick<GroupMat
     </div></div>
     <div className={styles.semifinals}>
       {!open && <InlineMessage tone="locked">The group stage is closed. Group results, standings, and lot outcomes are locked.</InlineMessage>}
+      {!open && <div><LinkButton href="/organizer/matches?stage=knockout">Go to knockout matches</LinkButton></div>}
       {standings.map(({ group, tie }) => <Fragment key={group}>{tie && <TieResolution
         key={`${group}-${tie.resolved}-${tie.firstRank}-${tie.teams.map((team) => team.teamId).join()}`}
         group={group} tie={tie} open={open} onSaved={focusHeading} setFailure={(message) => setLotFailures((current) => ({ ...current, [group]: message }))}

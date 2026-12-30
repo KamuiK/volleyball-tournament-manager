@@ -2,38 +2,47 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { saveGroupResultAction } from "@/app/organizer/actions";
+import { saveGroupResultAction, saveKnockoutResultAction } from "@/app/organizer/actions";
 import { Button, InlineConfirm, InlineMessage } from "@/app/organizer/setup-ui";
-import { formatScore, getGroupSetError, type GroupScore, type GroupScoreErrors, type SetScore } from "@/src/tournament/group-scoring";
-import styles from "./group-matches.module.css";
+import { formatScore, getGroupSetError, type SetScore } from "@/src/tournament/group-scoring";
+import { getKnockoutSetError, needsDecidingSet } from "@/src/tournament/knockout-scoring";
+import styles from "./matches.module.css";
 
 type Draft = { home: string; away: string };
 const sides = ["home", "away"] as const;
 const toPoints = (value: string) => /^\d+$/.test(value.trim()) ? Number(value) : Number.NaN;
-const toScore = (draft: Draft[]) => draft.map((set) => ({ homePoints: toPoints(set.home), awayPoints: toPoints(set.away) })) as GroupScore;
+const toScore = (draft: Draft[]) => draft.map((set) => ({ homePoints: toPoints(set.home), awayPoints: toPoints(set.away) }));
+const rules = {
+  group: "Group match: two sets to 21, no two-point lead needed (21–20 is valid). One set each is a draw.",
+  knockout: "Knockout match: two sets to 21 with a two-point lead, at most 23 points (23–22 is valid). At one set each, a deciding set to 11 without a two-point lead."
+};
 
-export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, open, onSaved, onCancel }: {
+export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, knockout, open, onSaved, onCancel }: {
   matchId: string;
   homeTeamName: string;
   awayTeamName: string;
   savedSets: SetScore[] | null;
-  /** False once the group stage is locked: the entered scores stay visible but cannot be saved. */
+  /** Knockout matches have their own set rules and a deciding set at one set each. */
+  knockout: boolean;
+  /** False once the stage is locked: the entered scores stay visible but cannot be saved. */
   open: boolean;
   onSaved: (notice?: string) => void;
   onCancel: () => void;
 }) {
   const router = useRouter();
-  const [draft, setDraft] = useState<Draft[]>(() => [0, 1].map((index) => {
+  const [draft, setDraft] = useState<Draft[]>(() => (knockout ? [0, 1, 2] : [0, 1]).map((index) => {
     const saved = savedSets?.[index];
     return saved ? { home: String(saved.homePoints), away: String(saved.awayPoints) } : { home: "", away: "" };
   }));
-  const [errors, setErrors] = useState<GroupScoreErrors>([null, null]);
+  const [errors, setErrors] = useState<(string | null)[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const inFlightRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
+  // The deciding set exists only at one set each; hidden points are never sent.
+  const visibleSets = knockout && !needsDecidingSet(toScore(draft)) ? draft.slice(0, 2) : draft;
   const matchName = `${homeTeamName} vs ${awayTeamName}`;
 
   useEffect(() => { formRef.current?.querySelector("input")?.focus(); }, []);
@@ -41,14 +50,16 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
 
   function change(setIndex: number, side: keyof Draft, value: string) {
     setDraft((current) => current.map((set, index) => index === setIndex ? { ...set, [side]: value } : set));
-    setErrors((current) => current.map((error, index) => index === setIndex ? null : error) as GroupScoreErrors);
+    setErrors((current) => current.map((error, index) => index === setIndex ? null : error));
     setConfirming(false);
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (inFlightRef.current || !open) return;
-    const nextErrors = toScore(draft).map((set) => getGroupSetError(set.homePoints, set.awayPoints)) as GroupScoreErrors;
+    const nextErrors = toScore(visibleSets).map((set, index) => knockout
+      ? getKnockoutSetError(index + 1, set.homePoints, set.awayPoints)
+      : getGroupSetError(set.homePoints, set.awayPoints));
     setErrors(nextErrors);
     setFailure(null);
     const invalidSet = nextErrors.findIndex((error) => error !== null);
@@ -67,7 +78,7 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
     setFailure(null);
     startTransition(async () => {
       try {
-        const result = await saveGroupResultAction(matchId, toScore(draft), savedSets !== null);
+        const result = await (knockout ? saveKnockoutResultAction : saveGroupResultAction)(matchId, toScore(visibleSets), savedSets !== null);
         startTransition(() => {
           if (result.ok) onSaved(result.notice);
           else {
@@ -87,11 +98,11 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
   const hintId = `result-hint-${matchId}`;
   return <div className={styles.result}>
     <form ref={formRef} className={styles.resultForm} aria-label={`Result for ${matchName}`} aria-busy={pending} noValidate onSubmit={submit}>
-      <p id={hintId} className={styles.hint}>Group match: two sets to 21, no two-point lead needed (21–20 is valid). One set each is a draw.</p>
+      <p id={hintId} className={styles.hint}>{knockout ? rules.knockout : rules.group}</p>
       <div className={styles.sets}>
         {/* Each input carries its own team and set label, so the visible headings are hidden from assistive technology. */}
         <div className={styles.setRow} aria-hidden="true"><span /><strong>{homeTeamName}</strong><strong>{awayTeamName}</strong></div>
-        {draft.map((set, index) => {
+        {visibleSets.map((set, index) => {
           const errorId = `result-error-${matchId}-${index + 1}`;
           return <div key={index} className={styles.setRow}>
             <span className={styles.setLabel} aria-hidden="true">Set {index + 1}</span>
@@ -112,7 +123,7 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
           </div>;
         })}
       </div>
-      {!open && <InlineMessage tone="locked">The group stage is closed, so this result can no longer be saved.</InlineMessage>}
+      {!open && <InlineMessage tone="locked">The {knockout ? "stage of this match" : "group stage"} is closed, so this result can no longer be saved.</InlineMessage>}
       {failure && <InlineMessage tone="danger">{failure}</InlineMessage>}
       {!confirming && <div className={styles.formActions}>
         <Button type="button" disabled={pending} onClick={onCancel}>Cancel</Button>
@@ -121,7 +132,7 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
     </form>
     {confirming && savedSets && <div ref={confirmRef}><InlineConfirm
       title={`replace the result of ${matchName}`}
-      consequence={`Replace the saved result of ${matchName}, ${formatScore(savedSets)}, with ${formatScore(toScore(draft))}? Standings and public results change immediately.`}
+      consequence={`Replace the saved result of ${matchName}, ${formatScore(savedSets)}, with ${formatScore(toScore(visibleSets))}? ${knockout ? "The bracket" : "Standings"} and public results change immediately.`}
       onCancel={() => { setConfirming(false); formRef.current?.querySelector("input")?.focus(); }}
       onConfirm={save}
     /></div>}

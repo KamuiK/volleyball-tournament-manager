@@ -13,7 +13,8 @@
 - WP-05 is complete as of 12 December 2026, merged through pull request #1 (merge commit 47b1824). See the WP-05 completion record.
 - WP-06 is complete as of 30 December 2026. Step A: commit f569376. Step B: merged through pull request #4 (merge commit 3b0fd59). See the WP-06 completion records.
 - WP-07 is complete as of 30 December 2026, merged through pull request #5 (merge commit 2a99583). See the WP-07 completion record.
-- WP-08 is implemented on branch `wp-08-ties-stages-locking`, PR open, as of 30 December 2026. See the WP-08 record.
+- WP-08 is complete as of 30 December 2026. See the WP-08 completion record.
+- WP-09 is implemented on branch `wp-09-knockout-progression`, PR open, as of 30 December 2026. See the WP-09 record.
 - D-30 (top two per group qualify directly to semifinals) is reflected in this plan and the requirements as of 30 December 2026.
 - The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents. Decisions D9–D17 were added on 11 December 2026.
 - A work package starts only when the product owner names it, which approves it through to an open pull request (D-32).
@@ -139,8 +140,8 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Complete; 12 December 2026 (PR #1, merge commit 47b1824) |
 | WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | Complete; 30 December 2026 (f569376; PR #4, merge commit 3b0fd59) |
 | WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Complete; 30 December 2026 (PR #5, merge commit 2a99583) |
-| WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Implemented 30 December 2026, PR open |
-| WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Not started |
+| WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Complete; 30 December 2026 (PR #6, merge commit afd79e0) |
+| WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Implemented 30 December 2026, PR open |
 | WP-10 | Third place, forfeits, and placements | M | WP-09; uses WP-02A patterns | Not started |
 | WP-11 | Public pages and automatic updates | M | WP-06; full value after WP-10; uses WP-02A patterns | Not started |
 | WP-12 | Resets, quality checks, and deployment | M | WP-10, WP-11 | Not started |
@@ -260,9 +261,9 @@ Implemented on 30 December 2026 on branch `wp-07-group-results` and merged the s
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with in-memory data from 320 to 1400px, and at 200% text size at 320, 420, and 640px.
 - Not verified: the database-gated tests (including the new `group-results.database.test.ts`) and the authenticated E2E suite (extended with entering, publishing, and correcting a result) were not run, because the development database variables were not set.
 
-### WP-08 record (implemented, PR open)
+### WP-08 completion record
 
-Implemented on 30 December 2026 on branch `wp-08-ties-stages-locking`. Not complete until merged.
+Implemented on 30 December 2026 on branch `wp-08-ties-stages-locking` and merged the same day through pull request #6 (merge commit afd79e0).
 
 - Ties: `src/tournament/qualification.ts` finds the tie that needs lots (it starts at rank 1 or 2 of a completed group). `saveLotOutcome` in `src/tournament/semifinals.ts` stores the drawn order in the existing `lot_decisions` table, one row per final rank. Scores never change.
 - Standings apply a recorded outcome only while the drawn teams are exactly the ones tied for those ranks. A corrected result that changes the tie deletes the outcome in the same transaction and tells the organizer. A recorded outcome is replaced only when the request says it is a change.
@@ -273,6 +274,21 @@ Implemented on 30 December 2026 on branch `wp-08-ties-stages-locking`. Not compl
 - No schema, migration, or dependency change.
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with in-memory data from 320 to 1300px, and at 200% text size at 320 and 640px.
 - Not verified: the database-gated tests (including the new `semifinals.database.test.ts`) and the authenticated E2E suite (extended to complete the group stage, record lots, and start the semifinals) were not run, because the development database variables were not set.
+
+### WP-09 record (implemented, PR open)
+
+Implemented on 30 December 2026 on branch `wp-09-knockout-progression`. Not complete until merged.
+
+- Scoring: `src/tournament/knockout-scoring.ts` holds the FR-05 set rules (21 with a two-point lead, cap 23, deciding set to 11 only at one set each) and is shared by the form and the server.
+- Results: `saveKnockoutResult` in `src/tournament/knockout.ts` saves and corrects a semifinal in stage `semifinals` and the final in stage `final_stage`. Group and knockout results share one write path, `src/tournament/match-results.ts`, which also releases the court.
+- Transition: `startFinalStage` needs both semifinal results, compares the finalists with the ones the organizer confirmed, sets stage `final_stage`, and creates the final, all in one row-locked transaction. Semifinal results are locked from then on.
+- Court assignment and `/upcoming` cover the matches of the open stage (`openMatchStages` in `src/tournament/stage-labels.ts`).
+- Organizer: one page, `/organizer/matches`, with a Groups tab (the former `/organizer/group-matches`) and a Knockout tab with semifinals, the confirmed final start, the final, and the bracket (D-34). Court availability is shown on both. The old address redirects.
+- Public: `/bracket` shows slots, teams, results, and winners. No login, no internal IDs, rendered per request. The home page links to it.
+- Not included: third place, forfeits, placements, and finalizing (WP-10); automatic updates (WP-11).
+- No schema, migration, or dependency change.
+- Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with in-memory data from 320 to 1300px, and at 200% text size at 320 and 640px.
+- Not verified: the database-gated tests (including the new `knockout.database.test.ts`) and the authenticated E2E suite (extended through the final) were not run, because the development database variables were not set.
 
 ## Rehearsal checklist
 
@@ -292,4 +308,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01 through WP-07 are complete. WP-08 is implemented with its pull request open. Next after the merge: WP-09 — Knockout bracket, results, and progression. It starts when the product owner names it (D-32).
+WP-01 through WP-08 are complete. WP-09 is implemented with its pull request open. Next after the merge: WP-10 — Third place, forfeits, and placements. It starts when the product owner names it (D-32).

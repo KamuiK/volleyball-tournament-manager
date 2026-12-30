@@ -5,7 +5,7 @@ vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: vi.fn(), saveLotOutcomeAction: vi.fn(), startSemifinalsAction: vi.fn() }));
 
-import { GroupMatchesView } from "@/app/organizer/group-matches/view";
+import { GroupMatchesView } from "@/app/organizer/matches/groups";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 
 type Data = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
@@ -97,12 +97,5 @@ describe("organizer group matches view", () => {
     const rounds = data.rounds.map((round) => ({ ...round, matches: round.matches.map((match) => ({ ...match, resultType: "normal" as const })) }));
     render(<GroupMatchesView data={{ ...data, rounds }} />);
     expect(screen.getByText("All group matches are completed.")).toBeInTheDocument();
-  });
-
-  it("shows a no-current-tournament state", () => {
-    render(<GroupMatchesView data={null} />);
-    expect(screen.getByRole("heading", { name: "No current tournament" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go to tournament setup" })).toHaveAttribute("href", "/organizer");
-    expect(screen.getByRole("link", { name: "Go to tournament setup" })).toHaveClass("button", "button--secondary", "button-link");
   });
 });

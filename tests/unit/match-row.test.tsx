@@ -5,11 +5,11 @@ const { assign, move, remove, refresh } = vi.hoisted(() => ({ assign: vi.fn(), m
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: assign, moveMatchToCourtAction: move, removeMatchAssignmentAction: remove, saveGroupResultAction: vi.fn() }));
 
-import { MatchRow } from "@/app/organizer/group-matches/match-row";
+import { MatchRow } from "@/app/organizer/matches/match-row";
 
 type Props = Parameters<typeof MatchRow>[0];
 const match: Props["match"] = {
-  id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", sets: null, assignment: null
+  id: "match-1", group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", sets: null, assignment: null
 };
 const onCourt1: Props["match"] = { ...match, assignment: { courtId: "court-1", courtName: "Court 1", active: true } };
 const court = (number: number, occupied = false) => ({ id: `court-${number}`, name: `Court ${number}`, occupied });

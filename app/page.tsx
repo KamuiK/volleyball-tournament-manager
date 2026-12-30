@@ -14,6 +14,9 @@ export default function Home() {
       <p>
         <Link href="/standings">Group standings and results</Link>
       </p>
+      <p>
+        <Link href="/bracket">Knockout bracket</Link>
+      </p>
     </main>
   );
 }
