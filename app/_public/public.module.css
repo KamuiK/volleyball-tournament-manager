@@ -1,3 +1,4 @@
+.tournament strong { max-width: none; overflow-wrap: anywhere; white-space: normal; }
 .nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); padding: var(--space-2) var(--space-8) 0; border-bottom: var(--border-width) solid var(--color-border); }
 .nav a { display: inline-flex; min-height: 44px; padding-inline: var(--space-4); align-items: center; border-bottom: 3px solid transparent; color: var(--color-text-secondary); font-size: var(--font-size-body); font-weight: var(--font-weight-label); text-decoration: none; }
 .nav a:hover { color: var(--color-text); }

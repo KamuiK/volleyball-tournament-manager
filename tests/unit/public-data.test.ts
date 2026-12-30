@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { transaction, groupMatches, knockout, bracket, upcoming } = vi.hoisted(() => ({ transaction: vi.fn(), groupMatches: vi.fn(), knockout: vi.fn(), bracket: vi.fn(), upcoming: vi.fn() }));
-vi.mock("@/src/db", () => ({ db: { transaction } }));
+vi.mock("@/src/db", () => ({ db: {}, readSnapshot: transaction }));
 vi.mock("@/src/tournament/setup", () => ({ withLockedTournament: vi.fn() }));
 vi.mock("@/src/tournament/group-matches", () => ({ loadGroupMatches: groupMatches }));
 vi.mock("@/src/tournament/knockout", () => ({ loadKnockout: knockout, loadPublicBracket: bracket }));
@@ -34,7 +34,7 @@ describe("public data", () => {
     const snapshot = await loadPublicSnapshot("upcoming");
     expect(snapshot).toMatchObject({ tournament: { name: "Summer Cup", stage: "groups" }, data: { games: [] } });
     expect(Date.parse(snapshot.checkedAt)).not.toBeNaN();
-    expect(transaction).toHaveBeenCalledExactlyOnceWith(expect.any(Function), { isolationLevel: "repeatable read", accessMode: "read only" });
+    expect(transaction).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
     expect(upcoming.mock.calls[0]![0]).toBe(tx);
   });
 

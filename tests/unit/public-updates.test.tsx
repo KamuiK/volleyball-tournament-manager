@@ -152,6 +152,41 @@ describe("automatic updates", () => {
     expect(screen.getByRole("list", { name: "Round 1 matches" })).not.toHaveTextContent("1–1");
   });
 
+  it("checks when restored from the back/forward cache, and waits while first opened in the background", async () => {
+    visibility = "hidden";
+    render(<MatchesView initial={snapshot()} />);
+    await advance(checkInterval * 2);
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(snapshot())));
+    const restored = Object.assign(new Event("pageshow"), { persisted: true });
+    await act(async () => { window.dispatchEvent(new Event("pageshow")); window.dispatchEvent(restored); await vi.advanceTimersByTimeAsync(0); });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("moves the focus to the page heading only when an update removes the focused control", async () => {
+    render(<MatchesView initial={snapshot()} />);
+    const filter = screen.getByRole("button", { name: "Group A" });
+    filter.focus();
+    respond(snapshot());
+    await advance(checkInterval);
+    expect(filter).toHaveFocus();
+    respond({ ...snapshot(), data: { started: false, rounds: [], knockout: [] } });
+    await advance(checkInterval);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("keeps the frame usable when an answer cannot be shown, and recovers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<MatchesView initial={snapshot()} />);
+    respond({ ...snapshot(), data: { started: true } } as unknown as Snapshot);
+    await advance(checkInterval);
+    expect(screen.getByRole("alert")).toHaveTextContent("This page could not be shown.");
+    respond(snapshot());
+    await act(async () => { vi.advanceTimersByTime(1000); fireEvent.click(refresh()); await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Round 1 matches" })).toBeInTheDocument();
+  });
+
   it("recovers from a failed first load", async () => {
     render(<MatchesView initial={null} />);
     expect(screen.getByRole("alert")).toHaveTextContent("This page could not be loaded.");

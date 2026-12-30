@@ -1,10 +1,10 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { Component, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Button, InlineMessage } from "@/app/organizer/setup-ui";
 import type { PublicSnapshot } from "@/src/tournament/public-data";
 import type { PublicSection } from "@/src/tournament/public-sections";
-import { PublicShell } from "./shell";
+import { pageHeadingId, PublicShell } from "./shell";
 import { usePublicData } from "./use-public-data";
 import styles from "./public.module.css";
 
@@ -17,6 +17,22 @@ function LocalTime({ value }: { value: string }) {
   return <time dateTime={value}>{inBrowser ? new Intl.DateTimeFormat("en-GB", timeFormat).format(new Date(value)) : "…"}</time>;
 }
 
+function Content<T>({ data, render }: { data: T; render: (data: T) => ReactNode }) {
+  return render(data);
+}
+
+/** Keeps the page frame and Refresh usable if an answer cannot be shown, for example from a newer version of the app. */
+class ContentBoundary extends Component<{ checkedAt: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(previous: { checkedAt: string }) {
+    if (this.state.failed && previous.checkedAt !== this.props.checkedAt) this.setState({ failed: false });
+  }
+  render() {
+    return this.state.failed ? <InlineMessage tone="danger">This page could not be shown. Reload it in your browser.</InlineMessage> : this.props.children;
+  }
+}
+
 /** A public page that updates itself. `children` renders the data of the current tournament. */
 export function LivePage<S extends PublicSection>({ section, initial, children }: {
   section: S;
@@ -24,6 +40,14 @@ export function LivePage<S extends PublicSection>({ section, initial, children }
   children: (data: NonNullable<PublicSnapshot<S>["data"]>) => ReactNode;
 }) {
   const { snapshot, failed, checking, finalized, check } = usePublicData(section, initial);
+  // An update can remove the focused control, for example after a reset. Focus then moves to the page heading.
+  const focused = useRef<Element | null>(null);
+  useEffect(() => {
+    if (focused.current && !focused.current.isConnected) {
+      focused.current = null;
+      document.getElementById(pageHeadingId)?.focus({ preventScroll: true });
+    }
+  }, [snapshot]);
   const status = <div className={styles.status}>
     <p>
       <span>{snapshot ? <>Last checked: <LocalTime value={snapshot.checkedAt} /></> : "Not loaded yet"}</span>
@@ -36,6 +60,10 @@ export function LivePage<S extends PublicSection>({ section, initial, children }
       : <InlineMessage tone="danger">This page could not be loaded. Use Refresh to try again.</InlineMessage>}</div>}
   </div>;
   return <PublicShell section={section} tournament={snapshot?.tournament} status={status}>
-    {snapshot && (snapshot.data ? children(snapshot.data) : <p className={styles.empty}>There is no current tournament.</p>)}
+    {snapshot && <div onFocus={(event) => { focused.current = event.target; }} onBlur={() => { focused.current = null; }}>
+      {snapshot.data
+        ? <ContentBoundary checkedAt={snapshot.checkedAt}><Content data={snapshot.data} render={children} /></ContentBoundary>
+        : <p className={styles.empty}>There is no current tournament.</p>}
+    </div>}
   </PublicShell>;
 }

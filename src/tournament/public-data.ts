@@ -1,17 +1,16 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { db } from "@/src/db";
+import { readSnapshot, type Database } from "@/src/db";
 import { tournaments, type Tournament } from "@/src/db/schema";
 import { loadPublicStandings } from "@/src/tournament/group-results";
 import { loadPublicBracket } from "@/src/tournament/knockout";
 import { loadPublicMatches, loadRecentResults } from "@/src/tournament/public-matches";
 import type { PublicSection } from "@/src/tournament/public-sections";
-import type { Transaction } from "@/src/tournament/setup";
 import { loadUpcomingGames } from "@/src/tournament/upcoming-games";
 
 type CurrentTournament = Pick<Tournament, "id" | "name" | "currentStage">;
 
-async function loadHome(tx: Transaction, tournament: CurrentTournament) {
+async function loadHome(tx: Database, tournament: CurrentTournament) {
   return {
     games: (await loadUpcomingGames(tx))?.games ?? [],
     recentResults: await loadRecentResults(tx, tournament.id),
@@ -26,7 +25,7 @@ const loaders = {
   upcoming: loadUpcomingGames,
   standings: loadPublicStandings,
   bracket: loadPublicBracket
-} satisfies Record<PublicSection, (tx: Transaction, tournament: CurrentTournament) => Promise<unknown>>;
+} satisfies Record<PublicSection, (tx: Database, tournament: CurrentTournament) => Promise<unknown>>;
 
 /** Public data: sent to every visitor as JSON. Never add internal IDs here. */
 export type PublicSnapshot<S extends PublicSection> = {
@@ -37,7 +36,7 @@ export type PublicSnapshot<S extends PublicSection> = {
 
 /** One section of the current tournament, read from a single database snapshot so a save is never half visible (NFR-04). */
 export async function loadPublicSnapshot<S extends PublicSection>(section: S): Promise<PublicSnapshot<S>> {
-  return db.transaction(async (tx) => {
+  return readSnapshot(async (tx) => {
     const checkedAt = new Date().toISOString();
     const [tournament] = await tx.select({ id: tournaments.id, name: tournaments.name, currentStage: tournaments.currentStage })
       .from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
@@ -47,7 +46,7 @@ export async function loadPublicSnapshot<S extends PublicSection>(section: S): P
       tournament: { name: tournament.name, stage: tournament.currentStage },
       data: await loaders[section](tx, tournament) as PublicSnapshot<S>["data"]
     };
-  }, { isolationLevel: "repeatable read", accessMode: "read only" });
+  });
 }
 
 /** Null when loading failed, so that the caller can explain it and check again later. */

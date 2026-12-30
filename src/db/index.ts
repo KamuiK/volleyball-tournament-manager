@@ -33,6 +33,24 @@ export const db = new Proxy({} as ReturnType<typeof createDatabase>["db"], {
 });
 export type Database = ReturnType<typeof createDatabase>["db"];
 
+/**
+ * Runs reads in one read-only database snapshot. Unlike `db.transaction`, which never returns its connection to the
+ * pool when BEGIN fails, this always releases it and discards a connection that failed.
+ */
+export async function readSnapshot<T>(read: (executor: Database) => Promise<T>): Promise<T> {
+  const client = await getResources().pool.connect();
+  let failed = true;
+  try {
+    await client.query("begin isolation level repeatable read read only");
+    const result = await read(drizzle(client, { schema }) as unknown as Database);
+    await client.query("commit");
+    failed = false;
+    return result;
+  } finally {
+    client.release(failed);
+  }
+}
+
 export async function closeDatabasePoolForTests() {
   if (resources) {
     await resources.pool.end();

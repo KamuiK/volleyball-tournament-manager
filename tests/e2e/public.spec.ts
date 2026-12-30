@@ -37,17 +37,27 @@ async function mockEndpoint(page: Page) {
   return state;
 }
 
+/** Clicks again if the first click came before the page was interactive. */
+async function refresh(page: Page) {
+  await expect(async () => {
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(page.getByText("Summer Cup")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+}
+
+/** The page frame hides overflow, so content that is too wide shows up in the frame and not in the document. */
+const fits = (page: Page) => page.evaluate(() => [document.documentElement, ...document.querySelectorAll(".setup-shell, .setup-shell > *")].every((element) => element.scrollWidth <= element.clientWidth));
+
 for (const width of [320, 1280]) {
   test(`every public page fits at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await mockEndpoint(page);
     for (const [section, path] of Object.entries(paths)) {
       await page.goto(path);
-      await page.getByRole("button", { name: "Refresh" }).click();
-      await expect(page.getByText("Summer Cup")).toBeVisible();
+      await refresh(page);
       await expect(page.getByText(teams[4]!).first()).toBeVisible();
       await expect(page.getByRole("navigation").locator("[aria-current]")).toHaveAttribute("href", path);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), section).toBe(true);
+      expect(await fits(page), section).toBe(true);
     }
   });
 }
@@ -57,7 +67,7 @@ test("updates keep the scroll position and filter, and a failed check keeps the 
   await page.setViewportSize({ width: 320, height: 640 });
   const endpoint = await mockEndpoint(page);
   await page.goto("/matches");
-  await page.getByRole("button", { name: "Refresh" }).click();
+  await refresh(page);
   await page.getByRole("button", { name: "Group A", exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 400));
   const scrolled = await page.evaluate(() => window.scrollY);
