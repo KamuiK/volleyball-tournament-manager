@@ -89,30 +89,27 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, ope
     <form ref={formRef} className={styles.resultForm} aria-label={`Result for ${matchName}`} aria-busy={pending} noValidate onSubmit={submit}>
       <p id={hintId} className={styles.hint}>Group match: two sets to 21, no two-point lead needed (21–20 is valid). One set each is a draw.</p>
       <div className={styles.sets}>
+        {/* Each input carries its own team and set label, so the visible headings are hidden from assistive technology. */}
+        <div className={styles.setRow} aria-hidden="true"><span /><strong>{homeTeamName}</strong><strong>{awayTeamName}</strong></div>
         {draft.map((set, index) => {
           const errorId = `result-error-${matchId}-${index + 1}`;
-          return <fieldset key={index} className={styles.set}>
-            <legend>Set {index + 1}</legend>
-            {sides.map((side) => {
-              const inputId = `result-${matchId}-${index + 1}-${side}`;
-              return <div key={side} className={styles.scoreField}>
-                <label htmlFor={inputId}>{side === "home" ? homeTeamName : awayTeamName}<span className="sr-only">, set {index + 1} points</span></label>
-                <input
-                  id={inputId}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={2}
-                  value={set[side]}
-                  readOnly={pending || !open}
-                  aria-invalid={errors[index] ? true : undefined}
-                  aria-describedby={errors[index] ? `${errorId} ${hintId}` : hintId}
-                  onChange={(event) => change(index, side, event.target.value)}
-                />
-              </div>;
-            })}
-            {errors[index] && <InlineMessage id={errorId} tone="danger">{errors[index]}</InlineMessage>}
-          </fieldset>;
+          return <div key={index} className={styles.setRow}>
+            <span className={styles.setLabel} aria-hidden="true">Set {index + 1}</span>
+            {sides.map((side) => <input
+              key={side}
+              aria-label={`${side === "home" ? homeTeamName : awayTeamName}, set ${index + 1} points`}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={2}
+              value={set[side]}
+              readOnly={pending || !open}
+              aria-invalid={errors[index] ? true : undefined}
+              aria-describedby={errors[index] ? `${errorId} ${hintId}` : hintId}
+              onChange={(event) => change(index, side, event.target.value)}
+            />)}
+            {errors[index] && <div className={styles.setError}><InlineMessage id={errorId} tone="danger">{errors[index]}</InlineMessage></div>}
+          </div>;
         })}
       </div>
       {!open && <InlineMessage tone="locked">The group stage is closed, so this result can no longer be saved.</InlineMessage>}

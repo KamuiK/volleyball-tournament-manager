@@ -27,12 +27,13 @@
 .result { display: grid; gap: var(--space-3); padding: var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-input); background: var(--color-surface-raised); }
 .resultForm { display: grid; gap: var(--space-3); min-width: 0; }
 .hint { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-row); }
-.sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); }
-.set { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; gap: var(--space-2); align-content: start; }
-.set legend { padding: 0 0 var(--space-2); font-size: var(--font-size-row); font-weight: var(--font-weight-heading); }
-.scoreField { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; gap: var(--space-3); align-items: center; }
-.scoreField label { min-width: 0; overflow-wrap: anywhere; font-size: var(--font-size-row); font-weight: var(--font-weight-label); }
-.scoreField input { height: 44px; text-align: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.sets { display: grid; gap: var(--space-2); max-width: 32rem; }
+.setRow { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); align-items: center; font-size: var(--font-size-row); }
+.setRow > :first-child { width: 3rem; }
+.setRow strong { align-self: end; font-weight: var(--font-weight-label); text-align: center; overflow-wrap: anywhere; }
+.setLabel { font-weight: var(--font-weight-heading); }
+.setRow input { height: 44px; text-align: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.setError { grid-column: 1 / -1; }
 .formActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .formActions button { min-height: 44px; }
 .panelLinks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -76,6 +77,5 @@
   .actions:empty { display: none; }
   .actions > * { flex: 1; }
   .actions button { width: 100%; }
-  .sets { grid-template-columns: minmax(0, 1fr); }
   .formActions > button { flex: 1; }
 }

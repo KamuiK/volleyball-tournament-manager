@@ -142,7 +142,7 @@ Required states: unassigned; assigned (court shown, move and remove); saving, sa
 
 Conflict messages name the team, court, and match, for example the team is already on a court, or the court is already assigned to a named match.
 
-Result entry and standings (WP-07): each match row has a Result action (Correct once completed) that opens a labelled two-set form inside the row, with 44px score inputs. Replacing a saved result needs an inline confirmation naming the old and new result. Standings follow the rounds, one table per group, with a Provisional badge until the group is complete; table points come directly after the team name so they stay visible on phones, and wide tables scroll inside their own region.
+Result entry and standings (WP-07): each match row has a Result action (Correct once completed) that opens a score form inside the row, with one row per set, one column per team, and 44px score inputs. Replacing a saved result needs an inline confirmation naming the old and new result. Standings follow the rounds, one table per group, with a Provisional badge until the group is complete; table points come directly after the team name so they stay visible on phones, and wide tables scroll inside their own region.
 
 ## Resolved decisions (2026-12-11)
 
