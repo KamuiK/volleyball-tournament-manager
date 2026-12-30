@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { connect, query, release, selects } = vi.hoisted(() => ({ connect: vi.fn(), query: vi.fn(), release: vi.fn(), selects: { global: 0 } }));
@@ -22,11 +23,14 @@ import { readSnapshot } from "@/src/db";
 import { loadPublicSnapshot } from "@/src/tournament/public-data";
 import { publicSections, type PublicSection } from "@/src/tournament/public-sections";
 
+let client: EventEmitter;
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("DATABASE_URL", "postgres://unused.invalid/none");
   selects.global = 0;
-  connect.mockResolvedValue({ query, release });
+  client = Object.assign(new EventEmitter(), { query, release });
+  connect.mockResolvedValue(client);
 });
 
 describe("public snapshot", () => {
@@ -35,6 +39,17 @@ describe("public snapshot", () => {
     expect(selects.global).toBe(0);
     expect(query.mock.calls.map(([text]) => text)).toEqual(["begin isolation level repeatable read read only", "commit"]);
     expect(release).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("survives a connection that drops during a read or while closing, and leaves no listener behind otherwise", async () => {
+    await expect(readSnapshot(async () => {
+      client.emit("error", new Error("terminated"));
+      throw new Error("terminated");
+    })).rejects.toThrow("terminated");
+    expect(() => client.emit("error", new Error("closing"))).not.toThrow();
+    client.removeAllListeners();
+    await readSnapshot(async () => "data");
+    expect(client.listenerCount("error")).toBe(0);
   });
 
   it("discards the connection when BEGIN or a read fails, so that the pool recovers", async () => {

@@ -39,6 +39,10 @@ export type Database = ReturnType<typeof createDatabase>["db"];
  */
 export async function readSnapshot<T>(read: (executor: Database) => Promise<T>): Promise<T> {
   const client = await getResources().pool.connect();
+  // The pool stops listening while a client is in use. A dropped connection also rejects the running query, which
+  // reports it; without a listener the same event would be an uncaught exception.
+  const ignoreError = () => {};
+  client.on("error", ignoreError);
   let failed = true;
   try {
     await client.query("begin isolation level repeatable read read only");
@@ -48,6 +52,8 @@ export async function readSnapshot<T>(read: (executor: Database) => Promise<T>):
     return result;
   } finally {
     client.release(failed);
+    // A discarded client keeps the listener, because it can still report errors while it closes.
+    if (!failed) client.off("error", ignoreError);
   }
 }
 
