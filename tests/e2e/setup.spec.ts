@@ -130,5 +130,37 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expect(firstMatchCourt.locator("option:checked")).toHaveText("Unassigned");
   await publicPage.reload();
   await expect(publicPage.getByText("No games are assigned to a court right now.")).toBeVisible();
+
+  // WP-07: enter, publish, and correct a result; saving frees the court.
+  await firstMatchCourt.selectOption({ label: courtName });
+  await expect(courtsPanel.getByText("Occupied", { exact: true })).toBeVisible();
+  await firstMatch.getByRole("button", { name: /^Enter result/ }).click();
+  const scores = firstMatch.getByRole("textbox");
+  for (const [index, value] of ["21", "15", "21", "22"].entries()) await scores.nth(index).fill(value);
+  await firstMatch.getByRole("button", { name: "Save result" }).click();
+  await expect(firstMatch.getByText("Enter whole numbers from 0 to 21 for both teams.")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await scores.nth(3).fill("20");
+  await firstMatch.getByRole("button", { name: "Save result" }).click();
+  await expect(firstMatch).toContainText("2–0 21–15, 21–20");
+  await expect(firstMatch).toContainText(courtName);
+  await expect(courtsPanel.getByText("1 of 1 free")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Group A", exact: true }).getByText("Provisional")).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await publicPage.goto("http://127.0.0.1:3217/standings");
+  const publicResults = publicPage.getByRole("list", { name: "Group A results" }).getByRole("listitem");
+  await expect(publicResults).toHaveCount(1);
+  await expect(publicResults.first()).toContainText("2–0 (21–15, 21–20)");
+  await expectNoHorizontalOverflow(publicPage);
+
+  await firstMatch.getByRole("button", { name: /^Correct result/ }).click();
+  await scores.nth(2).fill("20");
+  await scores.nth(3).fill("21");
+  await firstMatch.getByRole("button", { name: "Save result" }).click();
+  await firstMatch.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(firstMatch).toContainText("1–1 draw 21–15, 20–21");
+  await publicPage.reload();
+  await expect(publicResults.first()).toContainText("1–1 (21–15, 20–21)");
   await spectator.close();
 });

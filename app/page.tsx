@@ -11,6 +11,9 @@ export default function Home() {
       <p>
         <Link href="/upcoming">Upcoming games</Link>
       </p>
+      <p>
+        <Link href="/standings">Group standings and results</Link>
+      </p>
     </main>
   );
 }

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/login/actions", () => ({ signOutOrganizer: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn() }));
+vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), moveMatchToCourtAction: vi.fn(), removeMatchAssignmentAction: vi.fn(), saveGroupResultAction: vi.fn() }));
 
 import { GroupMatchesView } from "@/app/organizer/group-matches/view";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
@@ -14,11 +14,18 @@ const data = {
   rounds: [{
     roundNumber: 1,
     matches: [
-      { id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", assignment: { courtId: "court-1", courtName: "Court 1", active: true } },
-      { id: "match-2", sequence: 2, group: "Group B", homeTeamName: "Comets", awayTeamName: "Drift", resultType: "unplayed", assignment: null }
+      { id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", sets: null, assignment: { courtId: "court-1", courtName: "Court 1", active: true } },
+      { id: "match-2", sequence: 2, group: "Group B", homeTeamName: "Comets", awayTeamName: "Drift", resultType: "unplayed", sets: null, assignment: null }
     ],
     byes: [{ group: "Group A", teamName: "Eagles" }, { group: "Group B", teamName: "Falcons" }]
   }],
+  standings: [
+    { group: "Group A", provisional: true, rows: [
+      { teamId: "t1", teamName: "Alpine", rank: 1, tied: false, played: 1, wins: 1, draws: 0, losses: 0, pointsFor: 42, pointsAgainst: 30, difference: 12, tablePoints: 2 },
+      { teamId: "t2", teamName: "Bears", rank: 2, tied: false, played: 1, wins: 0, draws: 0, losses: 1, pointsFor: 30, pointsAgainst: 42, difference: -12, tablePoints: 0 }
+    ] },
+    { group: "Group B", provisional: true, rows: [] }
+  ],
   courts: [
     { id: "court-1", name: "Court 1", occupied: true, assignedMatch: { id: "match-1", homeTeamName: "Alpine", awayTeamName: "Bears", group: "Group A", roundNumber: 1 } },
     { id: "court-2", name: "Court 2", occupied: false, assignedMatch: null }
@@ -62,7 +69,7 @@ describe("organizer group matches view", () => {
     expect(first).toHaveTextContent("Court 1OccupiedAlpine vs BearsGroup A, Round 1");
     expect(second).toHaveTextContent("Court 2Free");
     rerender(<GroupMatchesView data={{ ...data, courts: data.courts.slice(0, 1) }} />);
-    expect(screen.getByText("All courts are occupied. Remove an assignment to free a court.")).toBeInTheDocument();
+    expect(screen.getByText("All courts are occupied. Save a result or remove an assignment to free a court.")).toBeInTheDocument();
   });
 
   it("offers assignment controls only during the group stage", () => {
@@ -70,6 +77,16 @@ describe("organizer group matches view", () => {
     expect(screen.getAllByRole("combobox")).toHaveLength(2);
     rerender(<GroupMatchesView data={{ ...data, tournament: { ...data.tournament, currentStage: "semifinals" } }} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("shows a standings table per group", () => {
+    render(<GroupMatchesView data={data} />);
+    const groupA = screen.getByRole("region", { name: "Group A" });
+    expect(within(groupA).getByText("Provisional")).toBeInTheDocument();
+    expect(within(groupA).getByRole("columnheader", { name: "Point difference" })).toBeInTheDocument();
+    expect(within(groupA).getByRole("row", { name: /Alpine/ })).toHaveTextContent("1Alpine211004230+12");
+    expect(within(groupA).getByRole("row", { name: /Bears/ })).toHaveTextContent("2Bears010013042−12");
+    expect(within(screen.getByRole("region", { name: "Group B" })).getByText(/No results yet/)).toBeInTheDocument();
   });
 
   it("says when all matches are completed", () => {

@@ -134,13 +134,15 @@ The design shows a delete icon on every row; this is accepted.
 
 ## Screen: Group matches and court assignment (WP-05, WP-06)
 
-Layout: same two-column shell. Main column: rounds, each a header (round name and match count) over a table-like list; stage badge in the header. Side panel: court availability (free or occupied, with the assigned match) and a rules summary. Below 1060px the panel moves above the list; below 760px match rows stack (teams, group badge and state, court select, actions); below 420px actions go full width at 44px.
+Layout: same two-column shell. Main column: rounds, each a header (round name and match count) over a table-like list; stage badge in the header. Side panel: court availability (free or occupied, with the assigned match) and a rules summary. Below 1060px the panel moves above the list; below 760px of available row width match rows stack (teams, group badge and state, court select, actions); below 420px actions go full width at 44px.
 
 Rows: teams (ellipsis on overflow), group badge, status, court select, actions. Show a chip only when the state is not the default. The court appears only in the court select or completed result, not duplicated in the status column.
 
-Required states: unassigned; assigned (court shown, move and remove); saving, saved, failed; team conflict; court conflict; match already assigned; all courts occupied; move to free court; remove confirmation; completed (result and historical court, no actions); forfeit (labelled Forfeit, assignments released); five-team round with a refereeing team (D-33); group stage not started; all matches completed; loading.
+Required states: unassigned; assigned (court shown, move and remove); saving, saved, failed; team conflict; court conflict; match already assigned; all courts occupied; move to free court; remove confirmation; completed (result and historical court, no court actions; a Correct action while the group stage is open); forfeit (labelled Forfeit, assignments released); five-team round with a refereeing team (D-33); group stage not started; all matches completed; loading.
 
 Conflict messages name the team, court, and match, for example the team is already on a court, or the court is already assigned to a named match.
+
+Result entry and standings (WP-07): each match row has a Result action (Correct once completed) that opens a score form inside the row, with one row per set, one column per team, and 44px score inputs. Replacing a saved result needs an inline confirmation naming the old and new result. Standings follow the rounds, one table per group, with a Provisional badge until the group is complete; table points come directly after the team name so they stay visible on phones, and wide tables scroll inside their own region.
 
 ## Resolved decisions (2026-12-11)
 
@@ -176,7 +178,7 @@ Consequences to handle in a later documentation package: NFR-02 in docs/04 and t
 
 ## Not yet designed
 
-Result entry, standings and tie resolution, stage transitions, knockout bracket, third place and forfeits, public pages, and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
+Tie resolution, stage transitions, knockout bracket, third place and forfeits, public pages, and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
 
 ## Rules for implementation
 

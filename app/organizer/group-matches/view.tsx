@@ -1,6 +1,7 @@
 import { signOutOrganizer } from "@/app/login/actions";
 import { Badge, IconButton, InlineMessage, LinkButton, UiIcon } from "@/app/organizer/setup-ui";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
+import { StandingsKey, StandingsTable } from "@/app/standings/standings-table";
 import { MatchRow } from "./match-row";
 import styles from "./group-matches.module.css";
 
@@ -37,7 +38,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
           </section> : data.rounds.length === 0 ? <section className="plain-section" aria-labelledby="matches-empty-heading">
             <div className="section-head"><div className="section-head__copy"><h2 id="matches-empty-heading">No group matches available</h2><p>The group stage has started, but no persisted group matches were found.</p></div></div>
           </section> : <section className="plain-section" aria-labelledby="rounds-heading">
-            <div className="section-head"><div className="section-head__copy"><h2 id="rounds-heading">Rounds</h2><p>Choose a free court to assign or move a match. In a five-team group, the team without a match in a round is refereeing.</p></div></div>
+            <div className="section-head"><div className="section-head__copy"><h2 id="rounds-heading">Rounds</h2><p>Choose a free court to assign or move a match, and enter the result when it is finished. In a five-team group, the team without a match in a round is refereeing.</p></div></div>
             {allCompleted && <InlineMessage tone="success">All group matches are completed.</InlineMessage>}
             <div className={styles.roundList}>
               {data.rounds.map((round) => <section key={round.roundNumber} className={styles.round} aria-labelledby={`round-${round.roundNumber}`}>
@@ -49,17 +50,27 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
               </section>)}
             </div>
           </section>}
+          {started && data.rounds.length > 0 && <section id="standings" className="plain-section" aria-labelledby="standings-heading">
+            <div className="section-head"><div className="section-head__copy"><h2 id="standings-heading">Standings</h2><p>Provisional until every match in the group is completed.</p></div></div>
+            <div className={styles.roundList}>{data.standings.map((standings) => <StandingsTable key={standings.group} standings={standings} />)}</div>
+            <StandingsKey />
+          </section>}
         </div>
         <aside className={styles.sidePanel}>
           {started && <CourtsPanel courts={data.courts} />}
-          <section className={styles.panelSection} aria-labelledby="rules-heading"><h2 id="rules-heading">Assignment rules</h2>
+          <section className={styles.panelSection} aria-labelledby="rules-heading"><h2 id="rules-heading">Match rules</h2>
             <ul className={styles.rules}>
               <li>Each court holds one uncompleted match.</li>
               <li>Each team can be on one court at a time.</li>
               <li>Matches can move to a free court only.</li>
+              <li>Saving a result frees the court and both teams.</li>
+              <li>Results do not need a court assignment first.</li>
               <li>Round order does not restrict when matches are played.</li>
             </ul>
-            <LinkButton href="/organizer">Tournament setup</LinkButton>
+            <div className={styles.panelLinks}>
+              {started && data.rounds.length > 0 && <LinkButton href="#standings">Standings</LinkButton>}
+              <LinkButton href="/organizer">Tournament setup</LinkButton>
+            </div>
           </section>
         </aside>
       </div>
@@ -74,7 +85,7 @@ function CourtsPanel({ courts }: { courts: GroupMatchesData["courts"] }) {
     <p>{courts.length === 0
       ? "No courts yet. Add one in tournament setup."
       : freeCount === 0
-        ? "All courts are occupied. Remove an assignment to free a court."
+        ? "All courts are occupied. Save a result or remove an assignment to free a court."
         : `${freeCount} of ${courts.length} free`}</p>
     {courts.length > 0 && <ul className={styles.courtList} aria-label="Court availability">
       {courts.map((court) => <li key={court.id}>

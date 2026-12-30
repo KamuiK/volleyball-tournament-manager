@@ -2,7 +2,8 @@ import "server-only";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/src/db";
-import { courtAssignments, courts, groups, matches, teamGroups, teams, tournaments } from "@/src/db/schema";
+import { courtAssignments, courts, groups, matches, matchSets, teamGroups, teams, tournaments } from "@/src/db/schema";
+import { calculateGroupStandings } from "@/src/tournament/standings";
 
 export async function loadGroupMatches() {
   const homeTeams = alias(teams, "home_team");
@@ -10,11 +11,13 @@ export async function loadGroupMatches() {
   const courtAssignmentCourts = alias(courts, "match_assignment_court");
   const courtHomeTeams = alias(teams, "court_match_home_team");
   const courtAwayTeams = alias(teams, "court_match_away_team");
+  const firstSets = alias(matchSets, "first_set");
+  const secondSets = alias(matchSets, "second_set");
   const [tournament] = await db.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1);
   if (!tournament) return null;
 
   const [groupRows, teamRows, matchRows, courtRows] = await Promise.all([
-    db.select({ id: groups.id, label: groups.label }).from(groups).where(eq(groups.tournamentId, tournament.id)),
+    db.select({ id: groups.id, label: groups.label }).from(groups).where(eq(groups.tournamentId, tournament.id)).orderBy(asc(groups.label)),
     db.select({ id: teams.id, name: teams.name, groupId: teamGroups.groupId, groupLabel: groups.label })
       .from(teams).innerJoin(teamGroups, eq(teamGroups.teamId, teams.id))
       .innerJoin(groups, eq(groups.id, teamGroups.groupId))
@@ -31,6 +34,8 @@ export async function loadGroupMatches() {
       awayTeamId: matches.awayTeamId,
       awayTeamName: awayTeams.name,
       resultType: matches.resultType,
+      firstSet: { homePoints: firstSets.homePoints, awayPoints: firstSets.awayPoints },
+      secondSet: { homePoints: secondSets.homePoints, awayPoints: secondSets.awayPoints },
       assignedCourtId: courtAssignmentCourts.id,
       assignedCourtName: courtAssignmentCourts.name,
       assignmentActive: sql<boolean>`${courtAssignments.id} is not null and ${courtAssignments.releasedAt} is null`.as("assignment_active")
@@ -38,6 +43,8 @@ export async function loadGroupMatches() {
       .innerJoin(groups, eq(groups.id, matches.groupId))
       .leftJoin(homeTeams, eq(homeTeams.id, matches.homeTeamId))
       .leftJoin(awayTeams, eq(awayTeams.id, matches.awayTeamId))
+      .leftJoin(firstSets, and(eq(firstSets.matchId, matches.id), eq(firstSets.setNumber, 1)))
+      .leftJoin(secondSets, and(eq(secondSets.matchId, matches.id), eq(secondSets.setNumber, 2)))
       .leftJoin(courtAssignments, eq(courtAssignments.matchId, matches.id))
       .leftJoin(courtAssignmentCourts, eq(courtAssignmentCourts.id, courtAssignments.courtId))
       .where(and(eq(matches.tournamentId, tournament.id), eq(matches.stage, "groups")))
@@ -60,6 +67,18 @@ export async function loadGroupMatches() {
       .where(eq(courts.tournamentId, tournament.id))
       .orderBy(asc(courts.createdAt), asc(courts.id))
   ]);
+
+  const savedSets = (match: (typeof matchRows)[number]) =>
+    match.resultType !== "unplayed" && match.firstSet && match.secondSet ? [match.firstSet, match.secondSet] : null;
+  const standings = groupRows.map((group) => {
+    const groupMatches = matchRows.filter((match) => match.groupId === group.id)
+      .map((match) => ({ homeTeamId: match.homeTeamId, awayTeamId: match.awayTeamId, sets: savedSets(match) }));
+    return {
+      group: group.label,
+      provisional: groupMatches.some((match) => match.sets === null),
+      rows: calculateGroupStandings(teamRows.filter((team) => team.groupId === group.id), groupMatches)
+    };
+  });
 
   const roundsByNumber = new Map<number, typeof matchRows>();
   for (const match of matchRows) {
@@ -91,6 +110,7 @@ export async function loadGroupMatches() {
         homeTeamName: match.homeTeamName ?? "Unknown team",
         awayTeamName: match.awayTeamName ?? "Unknown team",
         resultType: match.resultType,
+        sets: savedSets(match),
         assignment: match.assignedCourtId ? {
           courtId: match.assignedCourtId,
           courtName: match.assignedCourtName ?? "Unknown court",
@@ -104,6 +124,7 @@ export async function loadGroupMatches() {
   return {
     tournament,
     rounds,
+    standings,
     courts: courtRows.map((court) => ({
       id: court.id,
       name: court.name,

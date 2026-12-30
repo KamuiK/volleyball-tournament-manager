@@ -1,0 +1,64 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { load, requireOrganizer } = vi.hoisted(() => ({ load: vi.fn(), requireOrganizer: vi.fn() }));
+vi.mock("@/src/tournament/group-matches", () => ({ loadGroupMatches: load }));
+vi.mock("@/src/tournament/court-assignments", () => ({ releaseMatchAssignment: vi.fn() }));
+vi.mock("@/src/tournament/setup", () => ({ withLockedTournament: vi.fn() }));
+vi.mock("@/src/auth/authorization", () => ({ requireOrganizer }));
+
+import StandingsPage, { dynamic } from "@/app/standings/page";
+import StandingsError from "@/app/standings/error";
+import StandingsLoading from "@/app/standings/loading";
+import { loadPublicStandings } from "@/src/tournament/group-results";
+
+const row = (teamName: string, rank: number, tied = false) => ({ teamId: `secret-${teamName}`, teamName, rank, tied, played: 1, wins: 0, draws: 1, losses: 0, pointsFor: 36, pointsAgainst: 36, difference: 0, tablePoints: 1 });
+const data = {
+  tournament: { id: "secret-tournament", name: "Summer Cup", currentStage: "groups" },
+  rounds: [{ roundNumber: 2, matches: [
+    { id: "secret-1", group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "normal", sets: [{ homePoints: 21, awayPoints: 15 }, { homePoints: 15, awayPoints: 21 }] },
+    { id: "secret-2", group: "Group A", homeTeamName: "Alpine", awayTeamName: "Eagles", resultType: "unplayed", sets: null }
+  ] }],
+  standings: [
+    { group: "Group A", provisional: true, rows: [row("Alpine", 1, true), row("Bears", 1, true)] },
+    { group: "Group B", provisional: true, rows: [] }
+  ]
+};
+
+describe("public standings", () => {
+  beforeEach(() => { vi.resetAllMocks(); });
+  afterEach(cleanup);
+
+  it("shows standings and completed results without login, controls, or internal IDs", async () => {
+    load.mockResolvedValue(data);
+    expect(JSON.stringify(await loadPublicStandings())).not.toContain("secret");
+    render(await StandingsPage());
+    expect(dynamic).toBe("force-dynamic");
+    expect(requireOrganizer).not.toHaveBeenCalled();
+    const groupA = screen.getByRole("region", { name: "Group A" });
+    expect(within(groupA).getByText("Provisional")).toBeInTheDocument();
+    expect(within(groupA).getAllByRole("row")).toHaveLength(3);
+    expect(within(groupA).getByText(/Teams sharing a rank/)).toBeInTheDocument();
+    const results = within(screen.getByRole("list", { name: "Group A results" })).getAllByRole("listitem");
+    expect(results).toHaveLength(1);
+    expect(results[0]).toHaveTextContent("Alpine vs Bears1–1 (21–15, 15–21)Round 2");
+    expect(within(screen.getByRole("region", { name: "Group B" })).getByText(/No results yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("explains a missing tournament and a group stage that has not started", async () => {
+    load.mockResolvedValueOnce(null);
+    const { rerender } = render(await StandingsPage());
+    expect(screen.getByText("There is no current tournament.")).toBeInTheDocument();
+    load.mockResolvedValueOnce({ ...data, tournament: { ...data.tournament, currentStage: "setup" } });
+    rerender(await StandingsPage());
+    expect(screen.getByText("The group stage has not started yet.")).toBeInTheDocument();
+  });
+
+  it("has loading and error states", () => {
+    const { rerender } = render(<StandingsLoading />);
+    expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "true");
+    rerender(<StandingsError />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Standings could not be loaded.");
+  });
+});

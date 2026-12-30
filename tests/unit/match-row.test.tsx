@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { assign, move, remove, refresh } = vi.hoisted(() => ({ assign: vi.fn(), move: vi.fn(), remove: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: assign, moveMatchToCourtAction: move, removeMatchAssignmentAction: remove }));
+vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: assign, moveMatchToCourtAction: move, removeMatchAssignmentAction: remove, saveGroupResultAction: vi.fn() }));
 
 import { MatchRow } from "@/app/organizer/group-matches/match-row";
 
 type Props = Parameters<typeof MatchRow>[0];
 const match: Props["match"] = {
-  id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", assignment: null
+  id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", sets: null, assignment: null
 };
 const onCourt1: Props["match"] = { ...match, assignment: { courtId: "court-1", courtName: "Court 1", active: true } };
 const court = (number: number, occupied = false) => ({ id: `court-${number}`, name: `Court ${number}`, occupied });
@@ -132,15 +132,17 @@ describe("organizer match row", () => {
     expect(select()).toHaveDisplayValue("No free court");
   });
 
-  it("shows completed and forfeit matches with their court and no controls", () => {
+  it("shows completed and forfeit matches with their court and no assignment controls", () => {
     const released = { courtId: "court-1", courtName: "Court 1", active: false };
-    const { rerender } = render(<MatchRow match={{ ...match, resultType: "normal", assignment: released }} courts={[court(1)]} canAssign />);
+    const { rerender } = render(<MatchRow match={{ ...match, resultType: "normal", sets: [{ homePoints: 21, awayPoints: 15 }, { homePoints: 20, awayPoints: 21 }], assignment: released }} courts={[court(1)]} canAssign />);
     expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent("Result: 1–1 draw 21–15, 20–21");
     expect(screen.getByText("Court 1")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", { name: "Correct result for Alpine vs Bears" })]);
     rerender(<MatchRow match={{ ...match, resultType: "forfeit" }} courts={[court(1)]} canAssign />);
     expect(screen.getByText("Forfeit")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("has no controls outside the group stage", () => {
