@@ -11,7 +11,7 @@ const columns = [
   ["PF", "Points for"], ["PA", "Points against"], ["Diff", "Point difference"]
 ] as const;
 
-function formatDifference(value: number) {
+export function formatDifference(value: number) {
   return value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0";
 }
 

@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { requireOrganizer } from "@/src/auth/authorization";
 import { assignMatchToCourt, moveMatchToCourt, removeMatchAssignment } from "@/src/tournament/court-assignments";
+import { saveForfeit } from "@/src/tournament/forfeits";
 import { saveGroupResult } from "@/src/tournament/group-results";
-import { saveKnockoutResult, startFinalStage } from "@/src/tournament/knockout";
+import { finalizeTournament, saveKnockoutResult, setThirdPlaceEnabled, startFinalStage } from "@/src/tournament/knockout";
+import type { ConfirmedPlacement } from "@/src/tournament/placements";
 import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import { assignTeam, createCurrentTournament, deleteCourt, deleteTeam, saveCourtName, saveTeamName, startGroupStage, type ActionResult } from "@/src/tournament/setup";
 
@@ -92,4 +94,26 @@ export async function startFinalStageAction(confirmedTeamIds: string[]): Promise
     return { ok: false, message: "Confirm the final pairing before starting the final stage." };
   }
   return saveMatchChange(() => startFinalStage(confirmedTeamIds));
+}
+
+export async function saveForfeitAction(matchId: string, forfeitingSide: "home" | "away", replaceExisting: boolean): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!validIds(matchId)) return { ok: false, message: "Choose a valid match." };
+  if (forfeitingSide !== "home" && forfeitingSide !== "away") return { ok: false, message: "Choose the team that forfeits." };
+  return saveMatchChange(() => saveForfeit(matchId, forfeitingSide, replaceExisting === true));
+}
+
+export async function setThirdPlaceAction(enabled: boolean, discardResult: boolean): Promise<ActionResult> {
+  await requireOrganizer();
+  if (typeof enabled !== "boolean") return { ok: false, message: "Choose whether the third-place match is played." };
+  return saveMatchChange(() => setThirdPlaceEnabled(enabled, discardResult === true));
+}
+
+/** `confirmed` are the placements the organizer confirmed, best first. */
+export async function finalizeTournamentAction(confirmed: ConfirmedPlacement[]): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!Array.isArray(confirmed) || confirmed.length !== 4 || !confirmed.every((item) => item && Number.isInteger(item.place) && validIds(item.teamId))) {
+    return { ok: false, message: "Confirm the placements before finalizing the tournament." };
+  }
+  return saveMatchChange(() => finalizeTournament(confirmed));
 }

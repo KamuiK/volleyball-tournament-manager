@@ -6,6 +6,7 @@ vi.mock("@/src/tournament/court-assignments", () => ({ releaseMatchAssignment: r
 vi.mock("@/src/tournament/semifinals", () => ({ clearObsoleteLotOutcomes: clearLots }));
 vi.mock("@/src/tournament/setup", () => ({ withLockedTournament: withLock }));
 
+import { saveForfeit } from "@/src/tournament/forfeits";
 import { saveGroupResult } from "@/src/tournament/group-results";
 
 const score = (...sets: [number, number][]) => sets.map(([homePoints, awayPoints]) => ({ homePoints, awayPoints }));
@@ -20,7 +21,7 @@ function useMatch(match: object | undefined) {
     insert: () => ({ values: async (values: unknown) => { writes.sets = values; } }),
     update: () => ({ set: (values: unknown) => ({ where: async () => { writes.match = values; } }) })
   };
-  withLock.mockImplementation((operation) => operation(tx, { id: "tournament" }));
+  withLock.mockImplementation((operation) => operation(tx, { id: "tournament", currentStage: "groups" }));
   return { tx, writes };
 }
 
@@ -51,9 +52,23 @@ describe("saving a group result", () => {
     expect(writes.match).toMatchObject({ winnerTeamId: null });
   });
 
+  it("stores a forfeit as a forfeit won by the other team, and releases the court", async () => {
+    const { tx, writes } = useMatch(unplayed);
+    expect((await saveForfeit("match", "home", false)).ok).toBe(true);
+    expect(writes.sets).toEqual([1, 2].map((setNumber) => ({ matchId: "match", setNumber, homePoints: 0, awayPoints: 21 })));
+    expect(writes.match).toMatchObject({ resultType: "forfeit", winnerTeamId: "away" });
+    expect(release).toHaveBeenCalledExactlyOnceWith(tx, "match");
+  });
+
+  it("replaces a forfeit recorded by mistake with set scores", async () => {
+    const { writes } = useMatch({ ...unplayed, resultType: "forfeit" });
+    expect((await saveGroupResult("match", score([21, 15], [21, 20]), true)).ok).toBe(true);
+    expect(writes.match).toMatchObject({ resultType: "normal", winnerTeamId: "home" });
+  });
+
   it.each([
     ["an unintended overwrite", { ...unplayed, resultType: "normal" }, false, "already has a saved result"],
-    ["a forfeit", { ...unplayed, resultType: "forfeit" }, true, "forfeit"],
+    ["an unintended overwrite of a forfeit", { ...unplayed, resultType: "forfeit" }, false, "already has a saved result"],
     ["a missing team", { ...unplayed, awayTeamId: null }, false, "both teams"],
     ["an unknown match", undefined, false, "could not be found"]
   ])("rejects %s without writing", async (_name, match, replace, message) => {

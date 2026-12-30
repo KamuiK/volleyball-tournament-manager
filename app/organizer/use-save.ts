@@ -3,7 +3,7 @@ import { useRef, useTransition } from "react";
 import type { ActionResult } from "@/src/tournament/setup";
 
 /** Runs one save at a time and reports a failure, or null when a new attempt starts. */
-export function useSave(unconfirmedMessage: string, onSaved: () => void, setFailure: (message: string | null) => void) {
+export function useSave(unconfirmedMessage: string, onSaved: (notice?: string) => void, setFailure: (message: string | null) => void) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const inFlightRef = useRef(false);
@@ -15,7 +15,7 @@ export function useSave(unconfirmedMessage: string, onSaved: () => void, setFail
       try {
         const result = await action();
         startTransition(() => {
-          if (result.ok) onSaved();
+          if (result.ok) onSaved(result.notice);
           else {
             setFailure(result.message);
             // A rejected change usually means this page is out of date. Successful actions revalidate it themselves.

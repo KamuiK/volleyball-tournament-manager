@@ -74,7 +74,8 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-07 group results on confirmed
       expect((await loadPublicStandings())?.groups[0]?.provisional).toBe(false);
 
       await query`update matches set result_type = 'forfeit' where id = ${raced}`;
-      expect(await saveGroupResult(raced, score([21, 1], [21, 1]), true)).toMatchObject({ ok: false, message: expect.stringContaining("forfeit") });
+      expect(await saveGroupResult(raced, score([21, 1], [21, 1]), false)).toMatchObject({ ok: false, message: expect.stringContaining("already has a saved result") });
+      expect((await saveGroupResult(raced, score([21, 1], [21, 1]), true)).ok).toBe(true);
       expect(await saveGroupResult(randomUUID(), score([21, 1], [21, 1]), false)).toMatchObject({ ok: false, message: expect.stringContaining("could not be found") });
 
       await query`update tournaments set current_stage = 'semifinals' where id = ${tournamentId}`;

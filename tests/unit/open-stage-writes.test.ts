@@ -34,12 +34,12 @@ describe.each(changes)("%s court assignment", (_name, change) => {
     expect(conditions).toEqual([]);
   });
 
-  it.each([["groups", "groups"], ["semifinals", "semifinals"], ["final_stage", "final"]])("in stage %s finds only %s matches", async (currentStage, matchStage) => {
+  it.each([["groups", ["groups"]], ["semifinals", ["semifinals"]], ["final_stage", ["final", "third_place"]]])("in stage %s finds only %s matches", async (currentStage, matchStages) => {
     const { conditions, tx } = createTransaction();
     withLock.mockImplementation((operation) => operation(tx, { id: "tournament", currentStage }));
     expect((await change()).ok).toBe(false);
-    expect(conditions[0]!.sql).toMatch(/"matches"\."stage" in \(\$\d+\)/);
-    expect(conditions[0]!.params).toEqual(["match", "tournament", matchStage]);
+    expect(conditions[0]!.sql).toMatch(/"matches"\."stage" in \(\$\d+(, \$\d+)*\)/);
+    expect(conditions[0]!.params).toEqual(["match", "tournament", ...matchStages]);
   });
 });
 

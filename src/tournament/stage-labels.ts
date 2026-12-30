@@ -23,6 +23,6 @@ export const openMatchStages: Record<Tournament["currentStage"], Match["stage"][
   groups: ["groups"],
   quarterfinals: [],
   semifinals: ["semifinals"],
-  final_stage: ["final"],
+  final_stage: ["final", "third_place"],
   finalized: []
 };

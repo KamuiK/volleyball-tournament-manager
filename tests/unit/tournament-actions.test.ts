@@ -4,8 +4,9 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer: vi.fn() }));
 vi.mock("@/src/tournament/court-assignments", () => ({ assignMatchToCourt: vi.fn(), moveMatchToCourt: vi.fn(), removeMatchAssignment: vi.fn() }));
+vi.mock("@/src/tournament/forfeits", () => ({ saveForfeit: vi.fn() }));
 vi.mock("@/src/tournament/group-results", () => ({ saveGroupResult: vi.fn() }));
-vi.mock("@/src/tournament/knockout", () => ({ saveKnockoutResult: vi.fn(), startFinalStage: vi.fn() }));
+vi.mock("@/src/tournament/knockout", () => ({ finalizeTournament: vi.fn(), saveKnockoutResult: vi.fn(), setThirdPlaceEnabled: vi.fn(), startFinalStage: vi.fn() }));
 vi.mock("@/src/tournament/semifinals", () => ({ saveLotOutcome: vi.fn(), startSemifinals: vi.fn() }));
 vi.mock("@/src/tournament/setup", () => ({
   createCurrentTournament: vi.fn(), saveTeamName: vi.fn(), deleteTeam: vi.fn(), assignTeam: vi.fn(), saveCourtName: vi.fn(), deleteCourt: vi.fn(), startGroupStage: vi.fn()
@@ -14,11 +15,12 @@ vi.mock("@/src/tournament/setup", () => ({
 import { requireOrganizer } from "@/src/auth/authorization";
 import { revalidatePath } from "next/cache";
 import * as courtAssignments from "@/src/tournament/court-assignments";
+import { saveForfeit } from "@/src/tournament/forfeits";
 import { saveGroupResult } from "@/src/tournament/group-results";
-import { saveKnockoutResult, startFinalStage } from "@/src/tournament/knockout";
+import { finalizeTournament, saveKnockoutResult, setThirdPlaceEnabled, startFinalStage } from "@/src/tournament/knockout";
 import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import * as setup from "@/src/tournament/setup";
-import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, saveGroupResultAction, saveKnockoutResultAction, saveLotOutcomeAction, startFinalStageAction, startGroupStageAction, startSemifinalsAction } from "@/app/organizer/actions";
+import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, finalizeTournamentAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, saveForfeitAction, saveGroupResultAction, saveKnockoutResultAction, saveLotOutcomeAction, setThirdPlaceAction, startFinalStageAction, startGroupStageAction, startSemifinalsAction } from "@/app/organizer/actions";
 
 describe("protected organizer setup actions", () => {
   beforeEach(() => { vi.clearAllMocks(); });
@@ -134,5 +136,30 @@ describe("protected organizer setup actions", () => {
     expect(await startFinalStageAction(ids)).toEqual({ ok: true });
     expect(saveKnockoutResult).toHaveBeenCalledWith(ids[0], [], false);
     expect(startFinalStage).toHaveBeenCalledWith(ids);
+  });
+
+  it("authorizes forfeits, the third-place setting, and finalizing, and validates their input", async () => {
+    const id = "9f4baf18-c03b-44cd-a375-821bdd01e818";
+    const placements = [1, 2, 3, 3].map((place) => ({ place, teamId: id }));
+    for (const action of [() => saveForfeitAction(id, "home", false), () => setThirdPlaceAction(true, false), () => finalizeTournamentAction(placements)]) {
+      vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
+      await expect(action()).rejects.toThrow("AccessDenied");
+    }
+    expect(await saveForfeitAction("invalid", "home", false)).toMatchObject({ ok: false });
+    expect(await saveForfeitAction(id, "both" as never, false)).toMatchObject({ ok: false });
+    expect(await setThirdPlaceAction("yes" as never, false)).toMatchObject({ ok: false });
+    expect(await finalizeTournamentAction(undefined as never)).toMatchObject({ ok: false });
+    expect(await finalizeTournamentAction(placements.slice(1))).toMatchObject({ ok: false });
+    expect(await finalizeTournamentAction([...placements.slice(1), null as never])).toMatchObject({ ok: false });
+    for (const write of [saveForfeit, setThirdPlaceEnabled, finalizeTournament]) expect(write).not.toHaveBeenCalled();
+
+    for (const write of [saveForfeit, setThirdPlaceEnabled, finalizeTournament]) vi.mocked(write).mockResolvedValue({ ok: true });
+    await saveForfeitAction(id, "away", "yes" as never);
+    await setThirdPlaceAction(false, "yes" as never);
+    await finalizeTournamentAction(placements);
+    expect(saveForfeit).toHaveBeenCalledWith(id, "away", false);
+    expect(setThirdPlaceEnabled).toHaveBeenCalledWith(false, false);
+    expect(finalizeTournament).toHaveBeenCalledWith(placements);
+    expect(revalidatePath).toHaveBeenCalledTimes(3);
   });
 });

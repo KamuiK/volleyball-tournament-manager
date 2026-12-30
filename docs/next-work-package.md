@@ -1,6 +1,6 @@
-# Volleyball Tournament Manager — WP-10 handoff
+# Volleyball Tournament Manager — WP-11 handoff
 
-Last updated: 30 December 2026 (WP-09 implemented, PR open)
+Last updated: 30 December 2026 (WP-10 implemented, PR open)
 
 ## Purpose
 
@@ -11,10 +11,10 @@ Note: D-30 (14 December 2026) changed qualification to the top two per group wit
 ## Current status
 
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
-- WP-01 through WP-08: complete. WP-08 was merged on 30 December 2026 through pull request #6 (merge commit afd79e0). Details: `docs/10-sprint-plan.md`.
-- WP-09 — Knockout bracket, results, and progression: implemented on branch `wp-09-knockout-progression`, PR open. Complete once merged.
-- WP-10 — Third place, forfeits, and placements: next, not started. It depends on WP-09 being merged to `main`.
-- WP-11 and later: not started.
+- WP-01 through WP-09: complete. WP-09 was merged on 30 December 2026 through pull request #7 (merge commit ff2365d). Details: `docs/10-sprint-plan.md`.
+- WP-10 — Third place, forfeits, and placements: implemented on branch `wp-10-third-place-forfeits`, PR open. Complete once merged.
+- WP-11 — Public pages and automatic updates: next, not started. It depends on WP-10 being merged to `main`.
+- WP-12: not started.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -85,18 +85,25 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - `app/organizer/matches/` (D-34): one page with a Groups and a Knockout tab. `shell.tsx` is the shared frame, `groups.tsx` and `knockout.tsx` are the tabs. It replaces `app/organizer/group-matches/`, so older sections of this file that name that folder or address now refer to this one. The public bracket is `app/bracket/`. `MatchRow` and `ResultForm` handle group and knockout matches.
 - The final is stored as one `matches` row with stage `final`; the winner of semifinal 1 is the home team.
 
-## WP-10 scope reference
+## What WP-10 delivered
 
-Sources: `docs/03-functional-requirements.md` (FR-07, FR-08, FR-09), `docs/10-sprint-plan.md` (Sprint 3).
+- `src/tournament/forfeits.ts`: `saveForfeit` for every open stage. `storeMatchResult` takes the result type, and a forfeit can be corrected like any other result.
+- `src/tournament/placements.ts`: pure FR-08 placements and what blocks finalizing. Placements are calculated, never stored; the `placements` table is unused.
+- `src/tournament/knockout.ts`: `setThirdPlaceEnabled` and `finalizeTournament`. A `matches` row with stage `third_place` exists only in the final stage while the setting is on.
+- `app/organizer/matches/`: `forfeit-form.tsx`, `third-place-setting.tsx`, `finalize.tsx`, and the shared `stage-transition.tsx`. `app/bracket/placements.tsx` is used by the Knockout tab and the public bracket page.
+- `loadPublicBracket` also returns `thirdPlace` and `placements`, including `finalized`.
 
-- The third-place match needs the semifinal losers. Add `third_place` to `openMatchStages.final_stage` so court assignment, `/upcoming`, and results include it, and extend `loadKnockoutMatches` and the bracket.
-- `matches.is_third_place` and `tournaments.third_place_enabled` exist and are unused.
-- Forfeits store 21–0, 21–0 with result type `forfeit` and a winner, and must call `releaseMatchAssignment`. The standings, bracket, and match rows already display them. A group forfeit must also call `clearObsoleteLotOutcomes`.
-- Finalizing locks the final stage. `openMatchStages.finalized` is already empty.
+## WP-11 scope reference
+
+Sources: `docs/03-functional-requirements.md` (FR-10, FR-12), `docs/11-ui-ux-design-foundation.md` (public shell and public screens), `docs/10-sprint-plan.md` (Sprint 3).
+
+- Public pages so far: `/upcoming`, `/standings`, and `/bracket` (with placements). Each is rendered per request and asks visitors to reload. There is no shared public navigation, groups page, or full match list yet.
+- Checks run about every 5 minutes while the page is visible and on return, with manual refresh, last successful check, and a stale-data notice. There is no pause control.
+- Stop periodic checks once stage `finalized` is received. Only `loadPublicBracket` exposes that today.
 
 ## Remaining planning items
 
-- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 through WP-09 if that was not done before the merges.
+- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 through WP-10 if that was not done before the merges.
 - Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
 - The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
 
@@ -116,11 +123,11 @@ Sources: `docs/03-functional-requirements.md` (FR-07, FR-08, FR-09), `docs/10-sp
 
 ## Boundaries
 
-- Do not implement third place, forfeits, placements, finalization, resets, public auto-updating, or deployment unless the named work package covers it.
+- Do not implement resets, public auto-updating, or deployment unless the named work package covers it.
 - Any schema or migration change must be explained first and approved. Preserve the court-assignment court foreign key's `ON DELETE NO ACTION` and `DEFERRABLE INITIALLY DEFERRED` behavior.
 - Never use production data or expose secrets, credentials, or private configuration. Run database checks only against the confirmed development Neon branch. Do not weaken the development-target guard or give CI database credentials.
 - Do not merge, push to `main`, or perform production operations without explicit approval.
 
 ## Starting the next package
 
-Open Claude Code in the repository and enter `/wp 10`.
+Open Claude Code in the repository and enter `/wp 11`.

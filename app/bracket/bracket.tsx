@@ -3,10 +3,10 @@ import type { BracketMatch } from "@/src/tournament/bracket";
 import { formatScore } from "@/src/tournament/group-scoring";
 import styles from "./bracket.module.css";
 
-/** Semifinals and final: side by side when there is room, otherwise in playing order. */
-export function Bracket({ semifinals, final, headingLevel: Heading }: { semifinals: BracketMatch[]; final: BracketMatch; headingLevel: "h2" | "h3" }) {
+/** Semifinals, final, and the third-place match if enabled: side by side when there is room, otherwise in playing order. */
+export function Bracket({ semifinals, final, thirdPlace, headingLevel: Heading }: { semifinals: BracketMatch[]; final: BracketMatch; thirdPlace: BracketMatch | null; headingLevel: "h2" | "h3" }) {
   return <div className={styles.container}><ol className={styles.bracket} aria-label="Knockout bracket">
-    {[...semifinals, final].map((match) => <li key={match.name} className={match === final ? styles.final : styles.semifinal}>
+    {[...semifinals, final, ...(thirdPlace ? [thirdPlace] : [])].map((match) => <li key={match.name} className={match === final ? styles.final : match === thirdPlace ? styles.thirdPlace : styles.semifinal}>
       <article className={styles.match} aria-label={match.name}>
         <Heading>{match.name}</Heading>
         <ul className={styles.sides} aria-label={`${match.name} teams`}>

@@ -140,9 +140,11 @@ describe("organizer match row", () => {
     expect(screen.getByText("Court 1")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", { name: "Correct result for Alpine vs Bears" })]);
-    rerender(<MatchRow match={{ ...match, resultType: "forfeit" }} courts={[court(1)]} canAssign />);
+    rerender(<MatchRow match={{ ...match, resultType: "forfeit", sets: [{ homePoints: 21, awayPoints: 0 }, { homePoints: 21, awayPoints: 0 }] }} courts={[court(1)]} canAssign />);
     expect(screen.getByText("Forfeit")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent("Result: 2–0 21–0, 21–0");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", { name: "Correct result for Alpine vs Bears" })]);
   });
 
   it("has no controls outside the group stage", () => {
