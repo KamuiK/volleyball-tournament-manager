@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer: vi.fn() }));
 vi.mock("@/src/tournament/court-assignments", () => ({ assignMatchToCourt: vi.fn(), moveMatchToCourt: vi.fn(), removeMatchAssignment: vi.fn() }));
 vi.mock("@/src/tournament/group-results", () => ({ saveGroupResult: vi.fn() }));
+vi.mock("@/src/tournament/knockout", () => ({ saveKnockoutResult: vi.fn(), startFinalStage: vi.fn() }));
 vi.mock("@/src/tournament/semifinals", () => ({ saveLotOutcome: vi.fn(), startSemifinals: vi.fn() }));
 vi.mock("@/src/tournament/setup", () => ({
   createCurrentTournament: vi.fn(), saveTeamName: vi.fn(), deleteTeam: vi.fn(), assignTeam: vi.fn(), saveCourtName: vi.fn(), deleteCourt: vi.fn(), startGroupStage: vi.fn()
@@ -14,9 +15,10 @@ import { requireOrganizer } from "@/src/auth/authorization";
 import { revalidatePath } from "next/cache";
 import * as courtAssignments from "@/src/tournament/court-assignments";
 import { saveGroupResult } from "@/src/tournament/group-results";
+import { saveKnockoutResult, startFinalStage } from "@/src/tournament/knockout";
 import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import * as setup from "@/src/tournament/setup";
-import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, saveGroupResultAction, saveLotOutcomeAction, startGroupStageAction, startSemifinalsAction } from "@/app/organizer/actions";
+import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, saveGroupResultAction, saveKnockoutResultAction, saveLotOutcomeAction, startFinalStageAction, startGroupStageAction, startSemifinalsAction } from "@/app/organizer/actions";
 
 describe("protected organizer setup actions", () => {
   beforeEach(() => { vi.clearAllMocks(); });
@@ -63,8 +65,9 @@ describe("protected organizer setup actions", () => {
     expect(await moveMatchToCourtAction(matchId, courtId)).toEqual({ ok: true });
     expect(await removeMatchAssignmentAction(matchId)).toEqual({ ok: true });
     expect(requireOrganizer).toHaveBeenCalledTimes(3);
-    expect(revalidatePath).toHaveBeenCalledTimes(3);
+    expect(revalidatePath).toHaveBeenCalledTimes(6);
     expect(revalidatePath).toHaveBeenCalledWith("/organizer/group-matches");
+    expect(revalidatePath).toHaveBeenCalledWith("/organizer/knockout");
   });
 
   it("does not run protected assignment mutations when authorization redirects", async () => {
@@ -110,6 +113,27 @@ describe("protected organizer setup actions", () => {
     expect(await startSemifinalsAction(ids)).toEqual({ ok: true });
     expect(saveLotOutcome).toHaveBeenCalledWith("Group B", ids, true);
     expect(startSemifinals).toHaveBeenCalledWith(ids);
-    expect(revalidatePath).toHaveBeenCalledTimes(2);
+    expect(revalidatePath).toHaveBeenCalledTimes(4);
+  });
+
+  it("authorizes knockout results and the final start, and validates their input", async () => {
+    const ids = ["9f4baf18-c03b-44cd-a375-821bdd01e818", "7d63ea62-31cb-4b6a-9f7d-e99b6f59318b"];
+    vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
+    await expect(saveKnockoutResultAction(ids[0]!, [], false)).rejects.toThrow("AccessDenied");
+    vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
+    await expect(startFinalStageAction(ids)).rejects.toThrow("AccessDenied");
+    expect(await saveKnockoutResultAction("invalid", [], false)).toMatchObject({ ok: false });
+    expect(await startFinalStageAction(ids.slice(0, 1))).toMatchObject({ ok: false });
+    expect(await startFinalStageAction(["invalid", ids[0]!])).toMatchObject({ ok: false });
+    expect(await startFinalStageAction(undefined as never)).toMatchObject({ ok: false });
+    expect(saveKnockoutResult).not.toHaveBeenCalled();
+    expect(startFinalStage).not.toHaveBeenCalled();
+
+    vi.mocked(saveKnockoutResult).mockResolvedValue({ ok: true });
+    vi.mocked(startFinalStage).mockResolvedValue({ ok: true });
+    expect(await saveKnockoutResultAction(ids[0]!, [], "yes" as never)).toEqual({ ok: true });
+    expect(await startFinalStageAction(ids)).toEqual({ ok: true });
+    expect(saveKnockoutResult).toHaveBeenCalledWith(ids[0], [], false);
+    expect(startFinalStage).toHaveBeenCalledWith(ids);
   });
 });

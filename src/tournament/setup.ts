@@ -68,7 +68,7 @@ export async function withLockedTournament(
   operation: (tx: Transaction, tournament: Tournament) => Promise<ActionResult>,
   requireSetup = false,
   requiredStage?: Tournament["currentStage"],
-  requiredStageMessage = "Court assignments are available only during the group stage."
+  requiredStageMessage = "This change is not available in the current tournament stage."
 ): Promise<ActionResult> {
   return db.transaction(async (tx) => {
     const tournament = await lockCurrentTournament(tx);

@@ -1,8 +1,9 @@
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { courtAssignments, courts, matches, teams } from "@/src/db/schema";
+import { courtAssignments, courts, matches, teams, type Match, type Tournament } from "@/src/db/schema";
 import { withLockedTournament, type ActionResult, type Transaction } from "@/src/tournament/setup";
+import { openMatchStages } from "@/src/tournament/stage-labels";
 
 export type AssignmentMatch = {
   id: string;
@@ -67,9 +68,17 @@ export function getCourtAssignmentConflict(input: AssignmentRuleInput): string |
 }
 
 const failure = (message: string): ActionResult => ({ ok: false, message });
-const stage = "groups" as const;
 
-async function loadMatchAndCourt(tx: Transaction, tournamentId: string, matchId: string, courtId: string) {
+/** Runs an assignment change under the tournament lock. Only matches of the open stage can be assigned (FR-03). */
+function withOpenStages(operation: (tx: Transaction, tournament: Tournament, stages: Match["stage"][]) => Promise<ActionResult>) {
+  return withLockedTournament(async (tx, tournament) => {
+    const stages = openMatchStages[tournament.currentStage];
+    if (stages.length === 0) return failure("Court assignments are available only while a group, semifinal, or final stage is open.");
+    return operation(tx, tournament, stages);
+  });
+}
+
+async function loadMatchAndCourt(tx: Transaction, tournamentId: string, stages: Match["stage"][], matchId: string, courtId: string) {
   const homeTeams = alias(teams, "assignment_home_team");
   const awayTeams = alias(teams, "assignment_away_team");
   const [match] = await tx.select({
@@ -82,11 +91,11 @@ async function loadMatchAndCourt(tx: Transaction, tournamentId: string, matchId:
   }).from(matches)
     .leftJoin(homeTeams, eq(homeTeams.id, matches.homeTeamId))
     .leftJoin(awayTeams, eq(awayTeams.id, matches.awayTeamId))
-    .where(and(eq(matches.id, matchId), eq(matches.tournamentId, tournamentId), eq(matches.stage, "groups")))
+    .where(and(eq(matches.id, matchId), eq(matches.tournamentId, tournamentId), inArray(matches.stage, stages)))
     .limit(1);
   const [court] = await tx.select({ id: courts.id, name: courts.name }).from(courts)
     .where(and(eq(courts.id, courtId), eq(courts.tournamentId, tournamentId))).limit(1);
-  if (!match) return { error: "That group match could not be found in the current tournament. Refresh and try again." } as const;
+  if (!match) return { error: "That match could not be found in the open stage of the current tournament. Refresh and try again." } as const;
   if (!court) return { error: "That court could not be found in the current tournament. Refresh and try again." } as const;
   return { match, court } as const;
 }
@@ -124,8 +133,8 @@ async function loadActiveAssignments(tx: Transaction, tournamentId: string): Pro
 }
 
 export async function assignMatchToCourt(matchId: string, courtId: string): Promise<ActionResult> {
-  return withLockedTournament(async (tx, tournament) => {
-    const loaded = await loadMatchAndCourt(tx, tournament.id, matchId, courtId);
+  return withOpenStages(async (tx, tournament, stages) => {
+    const loaded = await loadMatchAndCourt(tx, tournament.id, stages, matchId, courtId);
     if ("error" in loaded && loaded.error) return failure(loaded.error);
     const [existing] = await tx.select({ courtId: courtAssignments.courtId }).from(courtAssignments)
       .where(eq(courtAssignments.matchId, matchId)).limit(1);
@@ -134,12 +143,12 @@ export async function assignMatchToCourt(matchId: string, courtId: string): Prom
     if (conflict) return failure(conflict);
     await tx.insert(courtAssignments).values({ matchId, courtId });
     return { ok: true, message: `Match ${displayMatch(loaded.match)} assigned to ${loaded.court.name}.` };
-  }, false, stage);
+  });
 }
 
 export async function moveMatchToCourt(matchId: string, courtId: string): Promise<ActionResult> {
-  return withLockedTournament(async (tx, tournament) => {
-    const loaded = await loadMatchAndCourt(tx, tournament.id, matchId, courtId);
+  return withOpenStages(async (tx, tournament, stages) => {
+    const loaded = await loadMatchAndCourt(tx, tournament.id, stages, matchId, courtId);
     if ("error" in loaded && loaded.error) return failure(loaded.error);
     const [assignment] = await tx.select({ id: courtAssignments.id, courtId: courtAssignments.courtId }).from(courtAssignments)
       .where(and(eq(courtAssignments.matchId, matchId), isNull(courtAssignments.releasedAt))).limit(1);
@@ -149,23 +158,23 @@ export async function moveMatchToCourt(matchId: string, courtId: string): Promis
     if (conflict) return failure(conflict);
     await tx.update(courtAssignments).set({ courtId }).where(eq(courtAssignments.id, assignment.id));
     return { ok: true, message: `Match ${displayMatch(loaded.match)} moved to ${loaded.court.name}.` };
-  }, false, stage);
+  });
 }
 
 export async function removeMatchAssignment(matchId: string): Promise<ActionResult> {
   const homeTeams = alias(teams, "remove_home_team");
   const awayTeams = alias(teams, "remove_away_team");
-  return withLockedTournament(async (tx, tournament) => {
+  return withOpenStages(async (tx, tournament, stages) => {
     const [assignment] = await tx.select({ id: courtAssignments.id, courtName: courts.name, homeTeamName: homeTeams.name, awayTeamName: awayTeams.name }).from(courtAssignments)
       .innerJoin(matches, eq(matches.id, courtAssignments.matchId))
       .innerJoin(courts, eq(courts.id, courtAssignments.courtId))
       .leftJoin(homeTeams, eq(homeTeams.id, matches.homeTeamId))
       .leftJoin(awayTeams, eq(awayTeams.id, matches.awayTeamId))
-      .where(and(eq(courtAssignments.matchId, matchId), eq(matches.tournamentId, tournament.id), eq(matches.stage, "groups"), isNull(courtAssignments.releasedAt))).limit(1);
+      .where(and(eq(courtAssignments.matchId, matchId), eq(matches.tournamentId, tournament.id), inArray(matches.stage, stages), isNull(courtAssignments.releasedAt))).limit(1);
     if (!assignment) return failure("That match has no active court assignment to remove. It may already have been released or removed.");
     await tx.delete(courtAssignments).where(eq(courtAssignments.id, assignment.id));
     return { ok: true, message: `Court assignment for ${assignment.homeTeamName ?? "Unknown team"} vs ${assignment.awayTeamName ?? "Unknown team"} on ${assignment.courtName} removed.` };
-  }, false, stage);
+  });
 }
 
 export async function releaseMatchAssignment(tx: Transaction, matchId: string): Promise<void> {

@@ -1,9 +1,7 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
-import { matches, matchSets } from "@/src/db/schema";
-import { releaseMatchAssignment } from "@/src/tournament/court-assignments";
 import { loadGroupMatches } from "@/src/tournament/group-matches";
-import { countSetsWon, validateGroupScore } from "@/src/tournament/group-scoring";
+import { validateGroupScore } from "@/src/tournament/group-scoring";
+import { storeMatchResult } from "@/src/tournament/match-results";
 import { clearObsoleteLotOutcomes } from "@/src/tournament/semifinals";
 import { withLockedTournament, type ActionResult } from "@/src/tournament/setup";
 
@@ -16,26 +14,10 @@ const failure = (message: string): ActionResult => ({ ok: false, message });
 export async function saveGroupResult(matchId: string, scoreValue: unknown, replaceExisting: boolean): Promise<ActionResult> {
   const validated = validateGroupScore(scoreValue);
   if (!validated.ok) return failure(validated.message);
-  const { score } = validated;
 
   return withLockedTournament(async (tx, tournament) => {
-    const [match] = await tx.select({ resultType: matches.resultType, homeTeamId: matches.homeTeamId, awayTeamId: matches.awayTeamId })
-      .from(matches)
-      .where(and(eq(matches.id, matchId), eq(matches.tournamentId, tournament.id), eq(matches.stage, "groups")))
-      .limit(1);
-    if (!match) return failure("That group match could not be found in the current tournament. Reload and try again.");
-    if (!match.homeTeamId || !match.awayTeamId) return failure("This match must have both teams before a result can be saved.");
-    if (match.resultType === "forfeit") return failure("This match is recorded as a forfeit, so set scores cannot be entered.");
-    if (match.resultType === "normal" && !replaceExisting) {
-      return failure("This match already has a saved result, so nothing was changed. Compare it with your scores before replacing it.");
-    }
-
-    const won = countSetsWon(score);
-    const winnerTeamId = won.home === won.away ? null : won.home > won.away ? match.homeTeamId : match.awayTeamId;
-    await tx.delete(matchSets).where(eq(matchSets.matchId, matchId));
-    await tx.insert(matchSets).values(score.map((set, index) => ({ matchId, setNumber: index + 1, ...set })));
-    await tx.update(matches).set({ resultType: "normal", winnerTeamId, updatedAt: new Date() }).where(eq(matches.id, matchId));
-    await releaseMatchAssignment(tx, matchId);
+    const error = await storeMatchResult(tx, { tournamentId: tournament.id, matchId, stages: ["groups"], score: validated.score, replaceExisting });
+    if (error) return failure(error);
     const cleared = await clearObsoleteLotOutcomes(tx, tournament.id);
     return {
       ok: true,

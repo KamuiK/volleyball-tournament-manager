@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOrganizer } from "@/src/auth/authorization";
 import { assignMatchToCourt, moveMatchToCourt, removeMatchAssignment } from "@/src/tournament/court-assignments";
 import { saveGroupResult } from "@/src/tournament/group-results";
+import { saveKnockoutResult, startFinalStage } from "@/src/tournament/knockout";
 import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import { assignTeam, createCurrentTournament, deleteCourt, deleteTeam, saveCourtName, saveTeamName, startGroupStage, type ActionResult } from "@/src/tournament/setup";
 
@@ -16,7 +17,10 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 function validIds(...ids: string[]) { return ids.every((id) => typeof id === "string" && uuidPattern.test(id)); }
 async function saveMatchChange(action: () => Promise<ActionResult>): Promise<ActionResult> {
   const result = await save(action);
-  if (result.ok) revalidatePath("/organizer/group-matches");
+  if (result.ok) {
+    revalidatePath("/organizer/group-matches");
+    revalidatePath("/organizer/knockout");
+  }
   return result;
 }
 
@@ -76,4 +80,19 @@ export async function startSemifinalsAction(confirmedTeamIds: string[]): Promise
     return { ok: false, message: "Confirm the semifinal pairings before starting the semifinals." };
   }
   return saveMatchChange(() => startSemifinals(confirmedTeamIds));
+}
+
+export async function saveKnockoutResultAction(matchId: string, score: unknown, replaceExisting: boolean): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!validIds(matchId)) return { ok: false, message: "Choose a valid match." };
+  return saveMatchChange(() => saveKnockoutResult(matchId, score, replaceExisting === true));
+}
+
+/** `confirmedTeamIds` are the finalists the organizer confirmed: winners of semifinals 1 and 2. */
+export async function startFinalStageAction(confirmedTeamIds: string[]): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!Array.isArray(confirmedTeamIds) || confirmedTeamIds.length !== 2 || !validIds(...confirmedTeamIds)) {
+    return { ok: false, message: "Confirm the final pairing before starting the final stage." };
+  }
+  return saveMatchChange(() => startFinalStage(confirmedTeamIds));
 }
