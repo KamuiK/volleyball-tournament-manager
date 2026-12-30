@@ -57,6 +57,6 @@ npm run format
 - Add tests for scoring, ranking, qualification, locking, authorization, assignment conflicts, and reset behavior as those features are implemented.
 - Do not claim WCAG conformance; maintain the practical accessibility baseline instead.
 
-## Current scope
+## Current status
 
-WP-01 repository foundation, WP-02A UI/UX design foundation, WP-02 database schema and migrations, WP-03 organizer authentication and authorization, WP-04 tournament setup (teams, groups, and courts), and WP-05 group pairings and stable round-robin order (generated when the group stage starts, shown on an organizer-only page) are complete. WP-06 (court assignment and public upcoming games) is next and is planning only until its plan is approved. Scoring, standings, knockout progression, public updating, and resets remain in their later approval-gated work packages.
+The current work-package status and next step live in `docs/next-work-package.md`; completion records live in `docs/10-sprint-plan.md`. Read the handoff first. Scoring, standings, knockout progression, public updating, and resets remain in their later approval-gated work packages.

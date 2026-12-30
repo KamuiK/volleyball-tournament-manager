@@ -11,10 +11,11 @@
 - WP-03 is complete as of 10 November 2026.
 - WP-04 is complete as of 12 December 2026, declared by the product owner. Commits: 4427cba (10 November 2026), b1ff6a2 (11 November 2026), ec0f6bb (Step A UI design, 11 December 2026), 4b92d23 (court-rename fix) and 4866be5 (authenticated organizer E2E and development database guard), both 11 December 2026. See the WP-04 completion record.
 - WP-05 is complete as of 12 December 2026, merged through pull request #1 (merge commit 47b1824). See the WP-05 completion record.
-- WP-06 is the next package. Planning may start; implementation requires explicit approval of the plan and the first prompt.
+- WP-06 is in progress, delivered in two steps (D-31). Step A (court assignment rules, server actions, loader, tests) is complete as of 30 December 2026, commit f569376. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is pending; its prompt requires explicit approval before implementation. See the WP-06 Step A completion record.
+- D-30 (top two per group qualify directly to semifinals) supersedes the quarterfinal wording in this plan, in FR-02, FR-05, and FR-07. That text stays unchanged until WP-08 planning; do not rely on it for WP-08 or WP-09.
 - The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents. Decisions D9–D17 were added on 11 December 2026.
 - Each subsequent work package requires explicit approval before implementation.
-- Stay on the Free plan for now; reassess only if usage limits interfere.
+- AI-assisted implementation moved from Codex Free to Claude Code on 30 December 2026; reassess if usage limits interfere.
 - Every handover prompt must begin with a descriptive project, phase, topic, or work-package header.
 
 ## Planning assumptions
@@ -135,7 +136,7 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-03 | Organizer authentication and authorization | M | WP-02 | Complete; 10 November 2026 |
 | WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | Complete; 12 December 2026 (final commits 4b92d23, 4866be5) |
 | WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Complete; 12 December 2026 (PR #1, merge commit 47b1824) |
-| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | Next; planning only, approval required before implementation |
+| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | In progress; Step A complete 30 December 2026 (f569376); Step B (organizer UI and public `/upcoming`) pending prompt approval |
 | WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started; approval required |
 | WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Not started; approval required |
 | WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Not started; approval required |
@@ -220,6 +221,19 @@ Completed on 12 December 2026 and merged through pull request #1 (merge commit 4
 - Limitations: round and sequence order are display guidance only; no court assignment, scoring, standings, public pages, or reset regeneration exist yet. The match table has no unique pair constraint; duplicates are prevented by the row lock, the stage condition, and the existing-match check.
 - Not recorded: actual effort and the exact final test counts after the CI-split change.
 
+### WP-06 Step A completion record
+
+Step A completed on 30 December 2026, committed directly to `main` as f569376 "feat(courts): add court assignment rules and server actions (WP-06 Step A)". Step B (organizer UI and public `/upcoming` page) is not started. Design decisions: D-29, D-30, and D-31 in `docs/05-open-questions.md`.
+
+- Assignment rules in `src/tournament/court-assignments.ts`: assign, move (free court only), remove (active assignments only), and `releaseMatchAssignment(tx, matchId)` (idempotent, caller-owned transaction). All writes run in the row-locked tournament transaction and require stage `groups`. Conflict messages name the team, court, and match.
+- Organizer-authorized, UUID-validated server actions in `app/organizer/actions.ts`.
+- `loadGroupMatches` in `src/tournament/group-matches.ts` now returns each match's assignment and the court list with occupancy.
+- `src/tournament/setup.ts` changed only to export the transaction type and locking helper and to add a stage-aware guard. No schema, migration, or dependency change.
+- Tests: three test files added or changed, including a database-gated test run on the confirmed development Neon branch that passed (assign, move, remove, conflicts, release idempotence, parallel assignment to the same court and the same team). Exact final full-suite counts were not recorded.
+- Known follow-ups for Step B: drop the "involving <team>" clause from court-conflict messages. No result or forfeit code calls the release function yet; that belongs to WP-07 and WP-10, and any future writer to `court_assignments` must use the same tournament row lock.
+- An accidental `wp06-step-a.diff` file was committed with the step; it is to be removed.
+- Not recorded: actual effort and exact final test counts.
+
 ## Rehearsal checklist
 
 - [ ] Create 12 teams, groups, and courts.
@@ -238,4 +252,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete. Next: plan WP-06 — Court assignment and public upcoming games — using `docs/next-work-package.md`. Present the plan with options and the first Codex prompt for approval. No implementation is authorized by this status update.
+WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete, and WP-06 Step A is complete (f569376). Next: plan WP-06 Step B — organizer court controls on `/organizer/group-matches` and the public `/upcoming` page — using `docs/next-work-package.md` and decisions D-29 and D-31. Present the plan with options and the Step B prompt for approval. No implementation is authorized by this status update.
