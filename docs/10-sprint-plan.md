@@ -143,8 +143,8 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Complete; 30 December 2026 (PR #5, merge commit 2a99583) |
 | WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Complete; 30 December 2026 (PR #6, merge commit afd79e0) |
 | WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Complete; 30 December 2026 (PR #7, merge commit ff2365d) |
-| WP-10 | Third place, forfeits, and placements | M | WP-09; uses WP-02A patterns | Implemented 30 December 2026, PR open |
-| WP-11 | Public pages and automatic updates | M | WP-06; full value after WP-10; uses WP-02A patterns | Not started |
+| WP-10 | Third place, forfeits, and placements | M | WP-09; uses WP-02A patterns | Complete; 30 December 2026 (PR #8, merge commit 5e88523) |
+| WP-11 | Public pages and automatic updates | M | WP-06; full value after WP-10; uses WP-02A patterns | Implemented 30 December 2026, PR open |
 | WP-12 | Resets, quality checks, and deployment | M | WP-10, WP-11 | Not started |
 
 ### WP-02A definition of done
@@ -291,9 +291,9 @@ Implemented on 30 December 2026 on branch `wp-09-knockout-progression` and merge
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with in-memory data from 320 to 1300px, and at 200% text size at 320 and 640px.
 - Not verified: the database-gated tests (including the new `knockout.database.test.ts`) and the authenticated E2E suite (extended through the final) were not run, because the development database variables were not set.
 
-### WP-10 record (implemented, PR open)
+### WP-10 completion record
 
-Implemented on 30 December 2026 on branch `wp-10-third-place-forfeits`. Not complete until merged.
+Implemented on 30 December 2026 on branch `wp-10-third-place-forfeits` and merged the same day through pull request #8 (merge commit 5e88523).
 
 - Forfeits: `saveForfeit` in `src/tournament/forfeits.ts` stores 21–0, 21–0 with result type `forfeit` for any match of the open stage, through the shared write path that releases the court. A group forfeit also deletes lot outcomes it made obsolete. A forfeit can be replaced by set scores or by a forfeit of the other team while the stage is open; this supersedes the WP-07 rule that set scores never replace a forfeit.
 - Third place: `setThirdPlaceEnabled` in `src/tournament/knockout.ts` works until finalization. The match is created with the final stage, or at once when it is turned on during the final stage. Turning it off deletes the match and its court assignment; a saved result is discarded only with confirmation.
@@ -304,6 +304,20 @@ Implemented on 30 December 2026 on branch `wp-10-third-place-forfeits`. Not comp
 - No schema, migration, or dependency change.
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with in-memory data from 320 to 1300px, and at 200% text size at 320 and 640px.
 - Not verified: the database-gated tests (including the new `third-place.database.test.ts`) and the authenticated E2E suite (extended through finalizing) were not run, because the development database variables were not set.
+
+### WP-11 record (implemented, PR open)
+
+Implemented on 30 December 2026 on branch `wp-11-public-pages`. Not complete until merged.
+
+- Pages: Home (`/`), `/groups`, and `/matches` are new or rebuilt; `/upcoming`, `/standings`, and `/bracket` keep their content. All six share one read-only frame with the tournament name, stage, and navigation (`app/_public/`).
+- Updates: `usePublicData` in `app/_public/use-public-data.ts` checks about every 5 minutes while the page is visible and once on return, and stops the regular checks once the tournament is finalized. Every page has Refresh, the time of the last successful check, and an outdated-data notice after a failed check. Data is replaced in place, so scroll, focus, and the match filter stay.
+- Data: `loadPublicSnapshot` in `src/tournament/public-data.ts` reads each page's data in one read-only, repeatable-read transaction, so a save is never half visible. It uses `readSnapshot` in `src/db/index.ts`, which returns or discards its connection even when the transaction cannot start. `GET /api/public/[section]` returns it as JSON without login and without internal IDs.
+- A failed first load shows an error with a working Refresh and recovers by itself; this replaces the former error pages.
+- The database-free E2E configurations now set an empty `DATABASE_URL`, because the home page reads the database. `tests/e2e/public.spec.ts` runs in CI with made-up endpoint answers.
+- Not included: resets and deployment (WP-12).
+- No schema, migration, or dependency change.
+- Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with made-up data at 320, 640, and 1280px, and at 200% text size at 320 and 640px.
+- Not verified: the database-gated tests (`knockout.database.test.ts` now also reads the public snapshots) and the authenticated E2E suite (extended to visit every public page after finalizing) were not run, because the development database variables were not set. The public loaders have therefore not run against a real database yet.
 
 ## Rehearsal checklist
 
@@ -323,4 +337,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01 through WP-09 are complete. WP-10 is implemented with its pull request open. Next after the merge: WP-11 — Public pages and automatic updates. It starts when the product owner names it (D-32).
+WP-01 through WP-10 are complete. WP-11 is implemented with its pull request open. Next after the merge: WP-12 — Resets, quality checks, and deployment. It starts when the product owner names it (D-32).

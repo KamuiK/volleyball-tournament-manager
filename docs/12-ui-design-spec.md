@@ -152,6 +152,14 @@ Knockout matches (WP-09): the Knockout tab uses the same two-column shell and ma
 
 Third place, forfeits, and placements (WP-10): the result form has a Record a forfeit action that opens a separate form with one radio button per team; saving needs an inline confirmation naming both teams and the score. The Knockout tab adds a Third place section with a Match on or Match off badge and one button to change it, with an inline confirmation when a result or court assignment is lost. A Placements section lists places 1 to 4 as divided rows with a Provisional or Final badge and the reason for third place; Finalize tournament follows the same blocker and confirmation pattern as Start final stage. The bracket shows the third-place match below the final, without connecting lines. The public bracket page repeats the placements.
 
+## Screen: Public pages (WP-11)
+
+Layout: the same single-column shell on every page: topbar with tournament name and stage, navigation, page header, update status, content. The navigation uses the underlined links of the stage tabs, 44px high, in the order Home, Groups, Matches, Upcoming, Standings, Bracket; at 640px and below it becomes a grid, so no page is hidden behind sideways scrolling.
+
+Update status: the time of the last successful check, a note on how often the page checks, and a Refresh button (44px high) that reads Checking… while a check runs and keeps the focus. After a failed check a neutral message below it says that the page may be out of date; the last data stays visible. Only a failed first load uses the danger message.
+
+Content: Home shows placements (once finalized), upcoming games, and the latest results. Groups lists teams, with rank and points once there are results. Matches lists every match by round with its result, "Assigned to" and the court, or "No result yet", and filters by group or knockout. Assigned matches are never described as being played.
+
 ## Resolved decisions (2026-12-11)
 
 The product owner decided that the design governs wherever it differs from earlier documents.
@@ -186,7 +194,7 @@ Consequences to handle in a later documentation package: NFR-02 in docs/04 and t
 
 ## Not yet designed
 
-Public pages and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
+Resets follow the patterns above and the specifications in docs/11. Design them in code from this spec; request a Make visual only if a new pattern is needed.
 
 ## Rules for implementation
 
