@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer: vi.fn() }));
+vi.mock("@/src/tournament/court-assignments", () => ({ assignMatchToCourt: vi.fn(), moveMatchToCourt: vi.fn(), removeMatchAssignment: vi.fn() }));
 vi.mock("@/src/tournament/setup", () => ({
   createCurrentTournament: vi.fn(), saveTeamName: vi.fn(), deleteTeam: vi.fn(), assignTeam: vi.fn(), saveCourtName: vi.fn(), deleteCourt: vi.fn(), startGroupStage: vi.fn()
 }));
 
 import { requireOrganizer } from "@/src/auth/authorization";
+import { revalidatePath } from "next/cache";
+import * as courtAssignments from "@/src/tournament/court-assignments";
 import * as setup from "@/src/tournament/setup";
-import { assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, renameCourtAction, renameTeamAction, startGroupStageAction } from "@/app/organizer/actions";
+import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, startGroupStageAction } from "@/app/organizer/actions";
 
 describe("protected organizer setup actions", () => {
   beforeEach(() => { vi.clearAllMocks(); });
@@ -37,5 +41,31 @@ describe("protected organizer setup actions", () => {
     vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
     await expect(createTournamentAction()).rejects.toThrow("redirect:/login?error=AccessDenied");
     expect(setup.createCurrentTournament).not.toHaveBeenCalled();
+  });
+
+  it("authorizes assignment actions, validates UUIDs, and revalidates after successful writes", async () => {
+    vi.mocked(courtAssignments.assignMatchToCourt).mockResolvedValue({ ok: true });
+    vi.mocked(courtAssignments.moveMatchToCourt).mockResolvedValue({ ok: true });
+    vi.mocked(courtAssignments.removeMatchAssignment).mockResolvedValue({ ok: true });
+    const matchId = "9f4baf18-c03b-44cd-a375-821bdd01e818";
+    const courtId = "7d63ea62-31cb-4b6a-9f7d-e99b6f59318b";
+
+    expect(await assignMatchToCourtAction("invalid", courtId)).toMatchObject({ ok: false, message: "Choose a valid match and court." });
+    expect(requireOrganizer).toHaveBeenCalledOnce();
+    expect(courtAssignments.assignMatchToCourt).not.toHaveBeenCalled();
+
+    vi.mocked(requireOrganizer).mockClear();
+    expect(await assignMatchToCourtAction(matchId, courtId)).toEqual({ ok: true });
+    expect(await moveMatchToCourtAction(matchId, courtId)).toEqual({ ok: true });
+    expect(await removeMatchAssignmentAction(matchId)).toEqual({ ok: true });
+    expect(requireOrganizer).toHaveBeenCalledTimes(3);
+    expect(revalidatePath).toHaveBeenCalledTimes(3);
+    expect(revalidatePath).toHaveBeenCalledWith("/organizer/group-matches");
+  });
+
+  it("does not run protected assignment mutations when authorization redirects", async () => {
+    vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
+    await expect(assignMatchToCourtAction("9f4baf18-c03b-44cd-a375-821bdd01e818", "7d63ea62-31cb-4b6a-9f7d-e99b6f59318b")).rejects.toThrow("AccessDenied");
+    expect(courtAssignments.assignMatchToCourt).not.toHaveBeenCalled();
   });
 });

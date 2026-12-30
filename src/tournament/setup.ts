@@ -5,11 +5,14 @@ import { courtAssignments, courts, groups, matches, teamGroups, teams, tournamen
 import { generateRoundRobinRounds, interleaveGroupRounds } from "@/src/tournament/pairings";
 import { normalizeName, validateStartReadiness } from "@/src/tournament/setup-validation";
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Tournament = typeof tournaments.$inferSelect;
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string; field?: string };
 const failure = (message: string, field?: string): ActionResult => ({ ok: false, message, field });
 const stageLockMessage = "The group stage has started, so tournament setup can no longer be edited. Use a reset to return to preparation.";
+export function getRequiredStageFailure(currentStage: string, requiredStage: string, message: string): string | null {
+  return currentStage === requiredStage ? null : message;
+}
 
 async function lockCurrentTournament(tx: Transaction) {
   const [tournament] = await tx.select().from(tournaments).where(eq(tournaments.isCurrent, true)).limit(1).for("update");
@@ -60,14 +63,19 @@ export async function loadSetup() {
   return { tournament, groups: groupRows, teams: teamRows, courts: courtRows };
 }
 
-async function withLockedTournament(
+export async function withLockedTournament(
   operation: (tx: Transaction, tournament: Tournament) => Promise<ActionResult>,
-  requireSetup = false
+  requireSetup = false,
+  requiredStage?: Tournament["currentStage"]
 ): Promise<ActionResult> {
   return db.transaction(async (tx) => {
     const tournament = await lockCurrentTournament(tx);
     if (!tournament) return failure("Current tournament is unavailable. Reload and try again.");
     if (requireSetup && tournament.currentStage !== "setup") return failure(stageLockMessage);
+    if (requiredStage) {
+      const stageMessage = getRequiredStageFailure(tournament.currentStage, requiredStage, "Court assignments are available only during the group stage.");
+      if (stageMessage) return failure(stageMessage);
+    }
     return operation(tx, tournament);
   });
 }

@@ -1,11 +1,21 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireOrganizer } from "@/src/auth/authorization";
+import { assignMatchToCourt, moveMatchToCourt, removeMatchAssignment } from "@/src/tournament/court-assignments";
 import { assignTeam, createCurrentTournament, deleteCourt, deleteTeam, saveCourtName, saveTeamName, startGroupStage, type ActionResult } from "@/src/tournament/setup";
 
 async function save(action: () => Promise<ActionResult>): Promise<ActionResult> {
   try { return await action(); }
   catch { return { ok: false, message: "The change was not saved. Check the current data and try again." }; }
+}
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function validIds(...ids: string[]) { return ids.every((id) => typeof id === "string" && uuidPattern.test(id)); }
+async function saveAssignment(action: () => Promise<ActionResult>): Promise<ActionResult> {
+  const result = await save(action);
+  if (result.ok) revalidatePath("/organizer/group-matches");
+  return result;
 }
 
 export async function createTournamentAction(): Promise<ActionResult> {
@@ -24,4 +34,22 @@ export async function startGroupStageAction(confirmed: boolean): Promise<ActionR
   await requireOrganizer();
   if (confirmed !== true) return { ok: false, message: "Confirm that you want to start the group stage." };
   return save(() => startGroupStage());
+}
+
+export async function assignMatchToCourtAction(matchId: string, courtId: string): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!validIds(matchId, courtId)) return { ok: false, message: "Choose a valid match and court." };
+  return saveAssignment(() => assignMatchToCourt(matchId, courtId));
+}
+
+export async function moveMatchToCourtAction(matchId: string, courtId: string): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!validIds(matchId, courtId)) return { ok: false, message: "Choose a valid match and court." };
+  return saveAssignment(() => moveMatchToCourt(matchId, courtId));
+}
+
+export async function removeMatchAssignmentAction(matchId: string): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!validIds(matchId)) return { ok: false, message: "Choose a valid match." };
+  return saveAssignment(() => removeMatchAssignment(matchId));
 }
