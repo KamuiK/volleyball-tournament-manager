@@ -69,8 +69,8 @@ describe("court assignment rules", () => {
       .toBe("Match Alpine vs Bears is already assigned to court “Court 1”. Choose a different free court to move it.");
   });
 
-  it("enforces the groups stage", () => {
-    const message = "Court assignments are available only during the group stage.";
+  it("rejects a change that requires another stage", () => {
+    const message = "Only during the group stage.";
     expect(getRequiredStageFailure("groups", "groups", message)).toBeNull();
     expect(getRequiredStageFailure("setup", "groups", message)).toBe(message);
     expect(getRequiredStageFailure("semifinals", "groups", message)).toBe(message);
