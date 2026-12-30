@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer: vi.fn() }));
 vi.mock("@/src/tournament/court-assignments", () => ({ assignMatchToCourt: vi.fn(), moveMatchToCourt: vi.fn(), removeMatchAssignment: vi.fn() }));
 vi.mock("@/src/tournament/group-results", () => ({ saveGroupResult: vi.fn() }));
+vi.mock("@/src/tournament/semifinals", () => ({ saveLotOutcome: vi.fn(), startSemifinals: vi.fn() }));
 vi.mock("@/src/tournament/setup", () => ({
   createCurrentTournament: vi.fn(), saveTeamName: vi.fn(), deleteTeam: vi.fn(), assignTeam: vi.fn(), saveCourtName: vi.fn(), deleteCourt: vi.fn(), startGroupStage: vi.fn()
 }));
@@ -13,8 +14,9 @@ import { requireOrganizer } from "@/src/auth/authorization";
 import { revalidatePath } from "next/cache";
 import * as courtAssignments from "@/src/tournament/court-assignments";
 import { saveGroupResult } from "@/src/tournament/group-results";
+import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import * as setup from "@/src/tournament/setup";
-import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, saveGroupResultAction, startGroupStageAction } from "@/app/organizer/actions";
+import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, saveGroupResultAction, saveLotOutcomeAction, startGroupStageAction, startSemifinalsAction } from "@/app/organizer/actions";
 
 describe("protected organizer setup actions", () => {
   beforeEach(() => { vi.clearAllMocks(); });
@@ -86,5 +88,28 @@ describe("protected organizer setup actions", () => {
     expect(await saveGroupResultAction(matchId, score, true)).toEqual({ ok: true });
     expect(saveGroupResult).toHaveBeenLastCalledWith(matchId, score, true);
     expect(revalidatePath).toHaveBeenCalledWith("/organizer/group-matches");
+  });
+
+  it("authorizes lot outcomes and the semifinal start, and validates their input", async () => {
+    const ids = ["9f4baf18-c03b-44cd-a375-821bdd01e818", "7d63ea62-31cb-4b6a-9f7d-e99b6f59318b", "0a1f6f0e-93a5-4b7e-8c53-6e1c1f4f7a01", "0a1f6f0e-93a5-4b7e-8c53-6e1c1f4f7a02"];
+    vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
+    await expect(saveLotOutcomeAction("Group A", ids)).rejects.toThrow("AccessDenied");
+    vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
+    await expect(startSemifinalsAction(ids)).rejects.toThrow("AccessDenied");
+    expect(await saveLotOutcomeAction("Group C", ids)).toMatchObject({ ok: false });
+    expect(await saveLotOutcomeAction("Group A", ["", ids[0]!])).toMatchObject({ ok: false });
+    expect(await saveLotOutcomeAction("Group A", null as never)).toMatchObject({ ok: false });
+    expect(await startSemifinalsAction(ids.slice(0, 3))).toMatchObject({ ok: false });
+    expect(await startSemifinalsAction(undefined as never)).toMatchObject({ ok: false });
+    expect(saveLotOutcome).not.toHaveBeenCalled();
+    expect(startSemifinals).not.toHaveBeenCalled();
+
+    vi.mocked(saveLotOutcome).mockResolvedValue({ ok: true });
+    vi.mocked(startSemifinals).mockResolvedValue({ ok: true });
+    expect(await saveLotOutcomeAction("Group B", ids)).toEqual({ ok: true });
+    expect(await startSemifinalsAction(ids)).toEqual({ ok: true });
+    expect(saveLotOutcome).toHaveBeenCalledWith("Group B", ids);
+    expect(startSemifinals).toHaveBeenCalledWith(ids);
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
   });
 });

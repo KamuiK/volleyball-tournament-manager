@@ -29,7 +29,7 @@ export function StandingsTable({ standings, headingLevel: Heading = "h3" }: { st
             {columns.map(([short, full]) => <th key={short} scope="col"><span aria-hidden="true">{short}</span><span className="sr-only">{full}</span></th>)}
           </tr></thead>
           <tbody>{rows.map((row) => <tr key={row.teamName}>
-            <td>{row.rank}{row.tied && <span aria-hidden="true">=</span>}{row.tied && <span className="sr-only"> tied</span>}</td>
+            <td>{row.rank}{row.tied && <span aria-hidden="true">=</span>}{row.tied && <span className="sr-only"> tied</span>}{row.byLot && <><span aria-hidden="true">*</span><span className="sr-only"> decided by drawing lots</span></>}</td>
             <th scope="row">{row.teamName}</th>
             <td className={styles.tablePoints}>{row.tablePoints}</td>
             <td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td>
@@ -38,6 +38,7 @@ export function StandingsTable({ standings, headingLevel: Heading = "h3" }: { st
         </table>
       </div>
       {rows.some((row) => row.tied) && <p className={styles.note}>= Teams sharing a rank are equal on every criterion before drawing lots.</p>}
+      {rows.some((row) => row.byLot) && <p className={styles.note}>* Order decided by drawing lots.</p>}
     </>}
   </section>;
 }

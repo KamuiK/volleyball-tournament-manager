@@ -2,7 +2,9 @@ import { signOutOrganizer } from "@/app/login/actions";
 import { Badge, IconButton, InlineMessage, LinkButton, UiIcon } from "@/app/organizer/setup-ui";
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 import { StandingsKey, StandingsTable } from "@/app/standings/standings-table";
+import { stageLabels } from "@/src/tournament/stage-labels";
 import { MatchRow } from "./match-row";
+import { SemifinalsSection } from "./semifinals";
 import styles from "./group-matches.module.css";
 
 type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
@@ -28,7 +30,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
       </div>
       <header className="page-head">
         <div><p className="page-head__eyebrow">Group matches</p><h1>{data.tournament.name}</h1><p>Round order is guidance only. Matches may be played in any order.</p></div>
-        <Badge tone={started ? "success" : "warning"}>{started ? "Group stage" : "Not started"}</Badge>
+        <Badge tone={started ? "success" : "warning"}>{started ? stageLabels[data.tournament.currentStage] : "Not started"}</Badge>
       </header>
       <div className={`workspace ${styles.workspace}`}>
         <div className="workspace__main">
@@ -55,6 +57,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
             <div className={styles.roundList}>{data.standings.map((standings) => <StandingsTable key={standings.group} standings={standings} />)}</div>
             <StandingsKey />
           </section>}
+          {started && data.rounds.length > 0 && <SemifinalsSection standings={data.standings} semifinals={data.semifinals} open={canAssign} />}
         </div>
         <aside className={styles.sidePanel}>
           {started && <CourtsPanel courts={data.courts} />}
@@ -68,7 +71,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
               <li>Round order does not restrict when matches are played.</li>
             </ul>
             <div className={styles.panelLinks}>
-              {started && data.rounds.length > 0 && <LinkButton href="#standings">Standings</LinkButton>}
+              {started && data.rounds.length > 0 && <><LinkButton href="#standings">Standings</LinkButton><LinkButton href="#semifinals">Semifinals</LinkButton></>}
               <LinkButton href="/organizer">Tournament setup</LinkButton>
             </div>
           </section>

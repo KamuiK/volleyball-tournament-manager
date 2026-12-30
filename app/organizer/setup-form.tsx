@@ -13,6 +13,7 @@ import {
   startGroupStageAction
 } from "@/app/organizer/actions";
 import { Badge, Button, FormField, IconButton, InlineConfirm, InlineMessage, ReadinessPanel, RowState, UiIcon } from "@/app/organizer/setup-ui";
+import { stageLabels } from "@/src/tournament/stage-labels";
 import type { loadSetup } from "@/src/tournament/setup";
 import { getStartReadinessBlockers } from "@/src/tournament/setup-validation";
 import { signOutOrganizer } from "@/app/login/actions";
@@ -295,7 +296,7 @@ export function SetupForm({ setup }: { setup: Setup }) {
       </div>
       <header className="page-head">
         <div><p className="page-head__eyebrow">Tournament setup</p><h1>{setup.tournament.name}</h1><p>Manage teams, groups, and courts before play begins.</p></div>
-        <Badge tone={started ? "success" : "warning"}>{started ? "Group stage" : "Preparation"}</Badge>
+        <Badge tone={started ? "success" : "warning"}>{stageLabels[setup.tournament.currentStage]}</Badge>
       </header>
       <div className="workspace">
         <div className="workspace__main">
