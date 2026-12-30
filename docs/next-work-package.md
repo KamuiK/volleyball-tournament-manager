@@ -1,6 +1,6 @@
-# Volleyball Tournament Manager — WP-09 handoff
+# Volleyball Tournament Manager — WP-10 handoff
 
-Last updated: 30 December 2026 (WP-08 implemented, PR open)
+Last updated: 30 December 2026 (WP-09 implemented, PR open)
 
 ## Purpose
 
@@ -11,10 +11,10 @@ Note: D-30 (14 December 2026) changed qualification to the top two per group wit
 ## Current status
 
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
-- WP-01 through WP-07: complete. WP-07 was merged on 30 December 2026 through pull request #5 (merge commit 2a99583). Details: `docs/10-sprint-plan.md`.
-- WP-08 — Tie resolution, stage transitions, and locking: implemented on branch `wp-08-ties-stages-locking`, PR open. Complete once merged.
-- WP-09 — Knockout bracket, results, and progression: next, not started. It depends on WP-08 being merged to `main`.
-- WP-10 and later: not started.
+- WP-01 through WP-08: complete. WP-08 was merged on 30 December 2026 through pull request #6 (merge commit afd79e0). Details: `docs/10-sprint-plan.md`.
+- WP-09 — Knockout bracket, results, and progression: implemented on branch `wp-09-knockout-progression`, PR open. Complete once merged.
+- WP-10 — Third place, forfeits, and placements: next, not started. It depends on WP-09 being merged to `main`.
+- WP-11 and later: not started.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -55,7 +55,7 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 
 - `app/organizer/group-matches/match-row.tsx`: client row with the court select, Remove with inline confirmation, and per-row saving, saved, and failed states. Completed and forfeit matches render a status chip, the score, and their court without court controls.
 - `app/organizer/group-matches/view.tsx`: courts panel and assignment rules.
-- `src/tournament/upcoming-games.ts` and `app/upcoming/`: public page. The loader returns no internal IDs and covers stage `groups` only; extend it when knockout matches become assignable.
+- `src/tournament/upcoming-games.ts` and `app/upcoming/`: public page. The loader returns no internal IDs and covers the matches of the open stage (extended in WP-09).
 - `loadGroupMatches` also returns `resultType`.
 - `tests/e2e/setup.spec.ts` covers assign, public listing, and remove (local only).
 
@@ -77,17 +77,26 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - Standings rows have `byLot`; `loadGroupMatches` also returns `tie` per group and `semifinals` (blockers and pairings).
 - The semifinals are stored as two `matches` rows with stage `semifinals`, no group or round, and sequence numbers after the group matches. Semifinal 1 has the lower sequence.
 
-## WP-09 scope reference
+## What WP-09 delivered
 
-Sources: `docs/03-functional-requirements.md` (FR-03, FR-05, FR-06, FR-07), `docs/10-sprint-plan.md` (Sprint 3).
+- `src/tournament/knockout-scoring.ts` (FR-05 set rules) and `src/tournament/bracket.ts` (final readiness and the bracket): pure and shared.
+- `src/tournament/knockout.ts`: `saveKnockoutResult`, `startFinalStage`, `loadKnockout`, and `loadPublicBracket`. `src/tournament/match-results.ts`: the write path shared with group results. `src/tournament/court-availability.ts`: the courts list shared by both organizer pages.
+- `openMatchStages` in `src/tournament/stage-labels.ts` decides which matches can be assigned and scored in each tournament stage.
+- `app/organizer/knockout/` and the public `app/bracket/`. `MatchRow` and `ResultForm` handle group and knockout matches.
+- The final is stored as one `matches` row with stage `final`; the winner of semifinal 1 is the home team.
 
-- Court assignment, the public upcoming-games loader, and `saveGroupResult` cover stage `groups` only. Semifinals exist but cannot be assigned or scored yet.
-- The start of the final stage belongs here: it needs complete semifinal results, locks them, and creates the final. Follow `startSemifinals`. Finalizing belongs to WP-10.
-- The third-place match (WP-10) needs the semifinal losers.
+## WP-10 scope reference
+
+Sources: `docs/03-functional-requirements.md` (FR-07, FR-08, FR-09), `docs/10-sprint-plan.md` (Sprint 3).
+
+- The third-place match needs the semifinal losers. Add `third_place` to `openMatchStages.final_stage` so court assignment, `/upcoming`, and results include it, and extend `loadKnockoutMatches` and the bracket.
+- `matches.is_third_place` and `tournaments.third_place_enabled` exist and are unused.
+- Forfeits store 21–0, 21–0 with result type `forfeit` and a winner, and must call `releaseMatchAssignment`. The standings, bracket, and match rows already display them. A group forfeit must also call `clearObsoleteLotOutcomes`.
+- Finalizing locks the final stage. `openMatchStages.finalized` is already empty.
 
 ## Remaining planning items
 
-- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B, WP-07, and WP-08 if that was not done before the merges.
+- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 through WP-09 if that was not done before the merges.
 - Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
 - The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
 
@@ -107,11 +116,11 @@ Sources: `docs/03-functional-requirements.md` (FR-03, FR-05, FR-06, FR-07), `doc
 
 ## Boundaries
 
-- Do not implement knockout scoring, the final stage, finalization, resets, public auto-updating, or deployment unless the named work package covers it.
+- Do not implement third place, forfeits, placements, finalization, resets, public auto-updating, or deployment unless the named work package covers it.
 - Any schema or migration change must be explained first and approved. Preserve the court-assignment court foreign key's `ON DELETE NO ACTION` and `DEFERRABLE INITIALLY DEFERRED` behavior.
 - Never use production data or expose secrets, credentials, or private configuration. Run database checks only against the confirmed development Neon branch. Do not weaken the development-target guard or give CI database credentials.
 - Do not merge, push to `main`, or perform production operations without explicit approval.
 
 ## Starting the next package
 
-Open Claude Code in the repository and enter `/wp 09`.
+Open Claude Code in the repository and enter `/wp 10`.

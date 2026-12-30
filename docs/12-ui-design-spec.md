@@ -146,6 +146,8 @@ Result entry and standings (WP-07): each match row has a Result action (Correct 
 
 Ties and semifinals (WP-08): a Semifinals section follows the standings. Each tie that needs lots is a bordered panel with a Lots needed or Lots recorded badge, the reason for the tie, and one select per rank; changing a recorded order needs an inline confirmation. Blockers are listed above the Start semifinals button, whose inline confirmation names both pairings and what is locked. Ranks decided by lots carry an asterisk and a note in every standings table.
 
+Knockout matches (WP-09): a separate organizer page uses the same two-column shell and match rows, with a neutral SF1, SF2, or Final badge instead of the group badge. The score form shows a third set only at one set each. The Final section lists blockers above the Start final stage button, whose inline confirmation names the finalists and what is locked. The bracket shows one bordered panel per match with slot, team, Winner badge, and result; semifinals and final are joined by lines when the available width is at least 640px and stack in playing order below that. The public bracket page uses the same component.
+
 ## Resolved decisions (2026-12-11)
 
 The product owner decided that the design governs wherever it differs from earlier documents.
@@ -180,7 +182,7 @@ Consequences to handle in a later documentation package: NFR-02 in docs/04 and t
 
 ## Not yet designed
 
-Later stage transitions, knockout bracket, third place and forfeits, public pages, and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
+Finalization, third place and forfeits, public pages, and resets follow the patterns above and the specifications in docs/11. Design these in code from this spec; request a Make visual only if a new pattern is needed.
 
 ## Rules for implementation
 
