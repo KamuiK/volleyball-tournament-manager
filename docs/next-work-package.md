@@ -1,20 +1,20 @@
-# Volleyball Tournament Manager — WP-08 handoff
+# Volleyball Tournament Manager — WP-09 handoff
 
-Last updated: 30 December 2026 (WP-07 implemented, PR open)
+Last updated: 30 December 2026 (WP-08 implemented, PR open)
 
 ## Purpose
 
 Read this file first when continuing the project in a new thread. It records the current handoff. Work starts when the product owner names a package (D-32). Inspect the latest repository state and report discrepancies before proceeding.
 
-Note: D-30 (14 December 2026) changed qualification to the top two per group with direct semifinals. The requirements and sprint plan now match. The `match_stage` and `tournament_stage` database enums still contain an unused `quarterfinals` value; whether to keep or remove it is a schema question for WP-08.
+Note: D-30 (14 December 2026) changed qualification to the top two per group with direct semifinals. The requirements and sprint plan now match. The `match_stage` and `tournament_stage` database enums still contain an unused `quarterfinals` value; WP-08 left it in place, because removing it needs a migration.
 
 ## Current status
 
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
-- WP-01 through WP-06: complete. WP-06 Step B was merged on 30 December 2026 through pull request #4 (merge commit 3b0fd59). Details: `docs/10-sprint-plan.md`.
-- WP-07 — Group results, validation, and standings: implemented on branch `wp-07-group-results`, PR open. Complete once merged.
-- WP-08 — Tie resolution, stage transitions, and locking: next, not started. It depends on WP-07 being merged to `main`.
-- WP-09 and later: not started.
+- WP-01 through WP-07: complete. WP-07 was merged on 30 December 2026 through pull request #5 (merge commit 2a99583). Details: `docs/10-sprint-plan.md`.
+- WP-08 — Tie resolution, stage transitions, and locking: implemented on branch `wp-08-ties-stages-locking`, PR open. Complete once merged.
+- WP-09 — Knockout bracket, results, and progression: next, not started. It depends on WP-08 being merged to `main`.
+- WP-10 and later: not started.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -68,18 +68,26 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - `app/organizer/group-matches/result-form.tsx`: entry and correction form. `app/standings/`: public page and the shared table.
 - A saved result can be corrected but not cleared back to unplayed. `court_assignments` keeps one row per match, so clearing would also need a rule for the released row.
 
-## WP-08 scope reference
+## What WP-08 delivered
 
-Sources: `docs/03-functional-requirements.md` (FR-04, FR-05, FR-07), `docs/10-sprint-plan.md` (Sprint 3).
+- `src/tournament/qualification.ts`: pure rules for the tie that needs lots, the blockers, and the semifinal pairings.
+- `src/tournament/group-tables.ts`: group standings including lot outcomes. It accepts a transaction, so writes can decide on locked data. `loadGroupMatches` uses it too.
+- `src/tournament/semifinals.ts`: `saveLotOutcome`, `clearObsoleteLotOutcomes` (called by `saveGroupResult`), and `startSemifinals`.
+- `app/organizer/group-matches/semifinals.tsx`: the Semifinals section. `src/tournament/stage-labels.ts`: stage names for the page badges.
+- Standings rows have `byLot`; `loadGroupMatches` also returns `tie` per group and `semifinals` (blockers and pairings).
+- The semifinals are stored as two `matches` rows with stage `semifinals`, no group or round, and sequence numbers after the group matches. Semifinal 1 has the lower sequence.
 
-- A tie needs a recorded lot outcome only when it affects ranks 1 and 2 or the cut between 2 and 3: a `tied` block starting at rank 1 or 2 in a completed group.
-- `lot_decisions` exists but is unused. Its unique index allows one row per tournament, group, and rank position. Check that this fits three or more tied teams before planning; a change is a schema question.
-- A correction can change a tie after lots were recorded. Decide what happens to the recorded outcome.
-- Leaving stage `groups` already blocks result and assignment writes, because both require that stage. `matches.locked_at` is unused.
+## WP-09 scope reference
+
+Sources: `docs/03-functional-requirements.md` (FR-03, FR-05, FR-06, FR-07), `docs/10-sprint-plan.md` (Sprint 3).
+
+- Court assignment, the public upcoming-games loader, and `saveGroupResult` cover stage `groups` only. Semifinals exist but cannot be assigned or scored yet.
+- The start of the final stage belongs here: it needs complete semifinal results, locks them, and creates the final. Follow `startSemifinals`. Finalizing belongs to WP-10.
+- The third-place match (WP-10) needs the semifinal losers.
 
 ## Remaining planning items
 
-- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 if that was not done before the merges.
+- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B, WP-07, and WP-08 if that was not done before the merges.
 - Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
 - The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
 
@@ -99,11 +107,11 @@ Sources: `docs/03-functional-requirements.md` (FR-04, FR-05, FR-07), `docs/10-sp
 
 ## Boundaries
 
-- Do not implement knockout scoring, later stage transitions, knockout progression, resets, public auto-updating, or deployment unless the named work package covers it.
+- Do not implement knockout scoring, the final stage, finalization, resets, public auto-updating, or deployment unless the named work package covers it.
 - Any schema or migration change must be explained first and approved. Preserve the court-assignment court foreign key's `ON DELETE NO ACTION` and `DEFERRABLE INITIALLY DEFERRED` behavior.
 - Never use production data or expose secrets, credentials, or private configuration. Run database checks only against the confirmed development Neon branch. Do not weaken the development-target guard or give CI database credentials.
 - Do not merge, push to `main`, or perform production operations without explicit approval.
 
 ## Starting the next package
 
-Open Claude Code in the repository and enter `/wp 08`.
+Open Claude Code in the repository and enter `/wp 09`.
