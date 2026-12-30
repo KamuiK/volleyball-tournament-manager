@@ -53,8 +53,7 @@ export function getCourtAssignmentConflict(input: AssignmentRuleInput): string |
   const otherAssignments = activeAssignments.filter((assignment) => assignment.matchId !== match.id);
   const courtAssignment = otherAssignments.find((assignment) => assignment.courtId === court.id);
   if (courtAssignment) {
-    const involvedTeam = courtAssignment.teamNames[0] ?? "a team";
-    return `Court “${court.name}” is already assigned to match ${courtAssignment.matchName}, involving ${involvedTeam}; it cannot take match ${matchName}.`;
+    return `Court “${court.name}” is already assigned to match ${courtAssignment.matchName}; it cannot take match ${matchName}.`;
   }
 
   for (const teamId of [match.homeTeamId, match.awayTeamId]) {

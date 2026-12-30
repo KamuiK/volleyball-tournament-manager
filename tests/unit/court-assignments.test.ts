@@ -46,7 +46,7 @@ describe("court assignment rules", () => {
 
   it("rejects a court occupied by another active uncompleted match", () => {
     expect(getCourtAssignmentConflict(input({ activeAssignments: [active({ courtId: court.id, courtName: court.name })] })))
-      .toBe("Court “Court 1” is already assigned to match Comets vs Drift, involving Comets; it cannot take match Alpine vs Bears.");
+      .toBe("Court “Court 1” is already assigned to match Comets vs Drift; it cannot take match Alpine vs Bears.");
   });
 
   it("rejects a team already assigned as the home team", () => {
