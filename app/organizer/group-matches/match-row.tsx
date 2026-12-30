@@ -10,7 +10,11 @@ import { ResultForm } from "./result-form";
 import styles from "./group-matches.module.css";
 
 type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
-type GroupMatch = GroupMatchesData["rounds"][number]["matches"][number];
+type GroupMatch = Omit<GroupMatchesData["rounds"][number]["matches"][number], "sequence" | "group"> & (
+  | { group: string; knockoutLabel?: undefined }
+  /** Knockout matches show their place in the bracket instead of a group. */
+  | { group?: undefined; knockoutLabel: string }
+);
 type Court = Pick<GroupMatchesData["courts"][number], "id" | "name" | "occupied">;
 type SaveResult = Awaited<ReturnType<typeof assignMatchToCourtAction>>;
 
@@ -112,7 +116,7 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
 
   return <li className={styles.matchRow}>
     <span className={styles.teams}><span>{match.homeTeamName}</span><span className={styles.vs}>vs</span><span>{match.awayTeamName}</span></span>
-    <span className={`${styles.groupBadge} ${match.group === "Group B" ? styles.groupB : styles.groupA}`}><span className="sr-only">Group </span>{match.group === "Group B" ? "B" : "A"}</span>
+    {match.knockoutLabel ? <span className={`${styles.groupBadge} ${styles.knockoutBadge}`}>{match.knockoutLabel}</span> : <span className={`${styles.groupBadge} ${match.group === "Group B" ? styles.groupB : styles.groupA}`}><span className="sr-only">Group </span>{match.group === "Group B" ? "B" : "A"}</span>}
     <span className={styles.state}>
       {match.resultType === "normal" && <Badge>Completed</Badge>}
       {match.resultType === "forfeit" && <Badge tone="warning">Forfeit</Badge>}
@@ -165,6 +169,7 @@ export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; cour
       homeTeamName={match.homeTeamName}
       awayTeamName={match.awayTeamName}
       savedSets={match.sets}
+      knockout={match.knockoutLabel !== undefined}
       open={canEnterResult}
       onSaved={(notice) => closeResultForm(true, notice)}
       onCancel={() => closeResultForm(false)}

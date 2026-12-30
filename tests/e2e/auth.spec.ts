@@ -25,6 +25,9 @@ test("configured but anonymous organizer access is sent to login", async ({ page
 
   await page.goto("/organizer/group-matches");
   await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+
+  await page.goto("/organizer/knockout");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
 });
 
 test("login controls are keyboard accessible and show safe feedback", async ({ page }) => {

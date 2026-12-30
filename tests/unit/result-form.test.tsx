@@ -8,7 +8,7 @@ vi.mock("@/app/organizer/actions", () => ({ assignMatchToCourtAction: vi.fn(), m
 import { MatchRow } from "@/app/organizer/group-matches/match-row";
 
 type Match = Parameters<typeof MatchRow>[0]["match"];
-const match: Match = { id: "match-1", sequence: 1, group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", sets: null, assignment: null };
+const match: Match = { id: "match-1", group: "Group A", homeTeamName: "Alpine", awayTeamName: "Bears", resultType: "unplayed", sets: null, assignment: null };
 const score = (...sets: [number, number][]) => sets.map(([homePoints, awayPoints]) => ({ homePoints, awayPoints }));
 const completed: Match = { ...match, resultType: "normal", sets: score([21, 15], [21, 18]) };
 const row = (item: Match, canAssign = true) => <MatchRow match={item} courts={[]} canAssign={canAssign} />;

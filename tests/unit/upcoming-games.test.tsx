@@ -16,7 +16,8 @@ describe("public upcoming games", () => {
   it("lists teams, group, round, and court without login or controls", async () => {
     load.mockResolvedValue({ tournamentName: "Summer Cup", games: [
       { homeTeamName: "Alpine", awayTeamName: "Bears", group: "Group A", roundNumber: 1, courtName: "Court 1" },
-      { homeTeamName: "Comets", awayTeamName: "Drift", group: "Group B", roundNumber: 2, courtName: "Court 2" }
+      { homeTeamName: "Comets", awayTeamName: "Drift", group: "Group B", roundNumber: 2, courtName: "Court 2" },
+      { homeTeamName: "Eagles", awayTeamName: "Falcons", group: "Semifinal", roundNumber: null, courtName: "Court 3" }
     ] });
     render(await UpcomingGamesPage());
     expect(dynamic).toBe("force-dynamic");
@@ -24,9 +25,10 @@ describe("public upcoming games", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Upcoming games" })).toBeInTheDocument();
     expect(screen.getByText("Summer Cup")).toBeInTheDocument();
     const games = within(screen.getByRole("list", { name: "Upcoming games" })).getAllByRole("listitem");
-    expect(games).toHaveLength(2);
+    expect(games).toHaveLength(3);
     expect(games[0]).toHaveTextContent("Court 1Alpine vs BearsGroup A, Round 1");
     expect(games[1]).toHaveTextContent("Court 2Comets vs DriftGroup B, Round 2");
+    expect(games[2]).toHaveTextContent(/Court 3Eagles vs FalconsSemifinal$/);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });

@@ -202,5 +202,43 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expect(semifinals.getByRole("button")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Enter|Correct) result/ })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
+
+  // WP-09: assign and score the semifinals, start the final stage, and publish the bracket.
+  await semifinals.getByRole("link", { name: "Go to knockout matches" }).click();
+  await expect(page).toHaveURL(/\/organizer\/knockout$/);
+  const semifinalRows = page.getByRole("list", { name: "Semifinals", exact: true }).getByRole("listitem");
+  await expect(semifinalRows).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Start final stage" })).toBeDisabled();
+  await semifinalRows.first().getByRole("combobox").selectOption({ label: courtName });
+  await expect(semifinalRows.first().getByText("Saved")).toBeVisible();
+  await publicPage.goto("http://127.0.0.1:3217/upcoming");
+  await expect(publicGames).toHaveCount(1);
+  await expect(publicGames.first()).toContainText("Semifinal");
+
+  async function enterKnockoutResult(row: ReturnType<typeof semifinalRows.first>, values: string[]) {
+    await row.getByRole("button", { name: /^Enter result/ }).click();
+    for (const [index, value] of values.entries()) await row.getByRole("textbox").nth(index).fill(value);
+    await expectNoHorizontalOverflow(page);
+    await row.getByRole("button", { name: "Save result" }).click();
+    await expect(row.getByRole("form")).toHaveCount(0);
+  }
+  await enterKnockoutResult(semifinalRows.first(), ["23", "22", "19", "21", "11", "10"]);
+  await expect(semifinalRows.first()).toContainText("2–1 23–22, 19–21, 11–10");
+  await expect(page.getByRole("region", { name: "Courts", exact: true }).getByText("1 of 1 free")).toBeVisible();
+  await enterKnockoutResult(semifinalRows.nth(1), ["10", "21", "20", "22"]);
+  await page.getByRole("button", { name: "Start final stage" }).click();
+  await expectNoHorizontalOverflow(page);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  const finalRow = page.getByRole("list", { name: "Final", exact: true }).getByRole("listitem");
+  await expect(finalRow).toHaveCount(1);
+  await expect(semifinalRows.getByRole("button")).toHaveCount(0);
+  await enterKnockoutResult(finalRow, ["21", "19", "21", "3"]);
+
+  await publicPage.goto("http://127.0.0.1:3217/bracket");
+  const publicFinal = publicPage.getByRole("article", { name: "Final", exact: true });
+  await expect(publicFinal).toContainText("2–0 (21–19, 21–3)");
+  await expect(publicFinal.getByText("Winner", { exact: true })).toBeVisible();
+  await expect(publicPage.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(publicPage);
   await spectator.close();
 });

@@ -3,6 +3,7 @@ import { Badge, IconButton, InlineMessage, LinkButton, UiIcon } from "@/app/orga
 import type { loadGroupMatches } from "@/src/tournament/group-matches";
 import { StandingsKey, StandingsTable } from "@/app/standings/standings-table";
 import { stageLabels } from "@/src/tournament/stage-labels";
+import { CourtsPanel } from "./courts-panel";
 import { MatchRow } from "./match-row";
 import { SemifinalsSection } from "./semifinals";
 import styles from "./group-matches.module.css";
@@ -71,7 +72,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
               <li>Round order does not restrict when matches are played.</li>
             </ul>
             <div className={styles.panelLinks}>
-              {started && data.rounds.length > 0 && <><LinkButton href="#standings">Standings</LinkButton><LinkButton href="#semifinals">Semifinals</LinkButton></>}
+              {started && data.rounds.length > 0 && <><LinkButton href="#standings">Standings</LinkButton><LinkButton href="#semifinals">Semifinals</LinkButton><LinkButton href="/organizer/knockout">Knockout matches</LinkButton></>}
               <LinkButton href="/organizer">Tournament setup</LinkButton>
             </div>
           </section>
@@ -79,22 +80,4 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
       </div>
     </div>
   </main>;
-}
-
-function CourtsPanel({ courts }: { courts: GroupMatchesData["courts"] }) {
-  const freeCount = courts.filter((court) => !court.occupied).length;
-  return <section className={styles.panelSection} aria-labelledby="courts-heading">
-    <h2 id="courts-heading">Courts</h2>
-    <p>{courts.length === 0
-      ? "No courts yet. Add one in tournament setup."
-      : freeCount === 0
-        ? "All courts are occupied. Save a result or remove an assignment to free a court."
-        : `${freeCount} of ${courts.length} free`}</p>
-    {courts.length > 0 && <ul className={styles.courtList} aria-label="Court availability">
-      {courts.map((court) => <li key={court.id}>
-        <span className={styles.courtListHead}><strong>{court.name}</strong><Badge tone={court.occupied ? "neutral" : "success"}>{court.occupied ? "Occupied" : "Free"}</Badge></span>
-        {court.assignedMatch && <span className={styles.courtMatch}>{court.assignedMatch.homeTeamName} vs {court.assignedMatch.awayTeamName}<small>{court.assignedMatch.group}{court.assignedMatch.roundNumber !== null && `, Round ${court.assignedMatch.roundNumber}`}</small></span>}
-      </li>)}
-    </ul>}
-  </section>;
 }
