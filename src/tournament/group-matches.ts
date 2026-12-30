@@ -30,6 +30,7 @@ export async function loadGroupMatches() {
       homeTeamName: homeTeams.name,
       awayTeamId: matches.awayTeamId,
       awayTeamName: awayTeams.name,
+      resultType: matches.resultType,
       assignedCourtId: courtAssignmentCourts.id,
       assignedCourtName: courtAssignmentCourts.name,
       assignmentActive: sql<boolean>`${courtAssignments.id} is not null and ${courtAssignments.releasedAt} is null`.as("assignment_active")
@@ -89,6 +90,7 @@ export async function loadGroupMatches() {
         group: match.groupLabel,
         homeTeamName: match.homeTeamName ?? "Unknown team",
         awayTeamName: match.awayTeamName ?? "Unknown team",
+        resultType: match.resultType,
         assignment: match.assignedCourtId ? {
           courtId: match.assignedCourtId,
           courtName: match.assignedCourtName ?? "Unknown court",

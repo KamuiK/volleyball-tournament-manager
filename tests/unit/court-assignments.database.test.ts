@@ -16,6 +16,7 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-06 court assignments on confi
 
     const { closeDatabasePoolForTests, db } = await import("@/src/db");
     const { assignMatchToCourt, moveMatchToCourt, releaseMatchAssignment, removeMatchAssignment } = await import("@/src/tournament/court-assignments");
+    const { loadUpcomingGames } = await import("@/src/tournament/upcoming-games");
     closePool = closeDatabasePoolForTests;
 
     const token = randomUUID();
@@ -52,6 +53,20 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-06 court assignments on confi
 
       const assigned = await assignMatchToCourt(m1, c1);
       expect(assigned.ok).toBe(true);
+      // Exact equality also proves that the public loader returns no internal IDs.
+      const publicGame = { homeTeamName: `WP06 ${token} Team 1`, awayTeamName: `WP06 ${token} Team 2`, group: "Group A", roundNumber: 1, courtName: `WP06 ${token} Court 1` };
+      expect(await loadUpcomingGames()).toEqual({ tournamentName: `WP06 isolated ${token}`, games: [publicGame] });
+      await query`update matches set result_type = 'normal' where id = ${m1}`;
+      expect((await loadUpcomingGames())?.games).toEqual([]);
+      await query`update matches set result_type = 'unplayed' where id = ${m1}`;
+      await query`update court_assignments set released_at = now() where match_id = ${m1}`;
+      expect((await loadUpcomingGames())?.games).toEqual([]);
+      await query`update court_assignments set released_at = null where match_id = ${m1}`;
+      expect((await assignMatchToCourt(m2, c2)).ok).toBe(true);
+      await query`update matches set sequence = 99 where id = ${m1}`;
+      expect((await loadUpcomingGames())?.games.map((game) => game.homeTeamName)).toEqual([`WP06 ${token} Team 3`, `WP06 ${token} Team 1`]);
+      await query`update matches set sequence = 1 where id = ${m1}`;
+      expect((await removeMatchAssignment(m2)).ok).toBe(true);
       const courtConflict = await assignMatchToCourt(m2, c1);
       expect(courtConflict).toMatchObject({ ok: false });
       expect(courtConflict.message).toContain(`WP06 ${token} Court 1`);

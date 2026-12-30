@@ -11,4 +11,5 @@ test("renders the application name and purpose", () => {
   expect(
     screen.getByText(/Manage teams, courts, results, standings/i)
   ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Upcoming games" })).toHaveAttribute("href", "/upcoming");
 });

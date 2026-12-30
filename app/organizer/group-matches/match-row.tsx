@@ -1,0 +1,133 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { assignMatchToCourtAction, moveMatchToCourtAction, removeMatchAssignmentAction } from "@/app/organizer/actions";
+import { Badge, Button, InlineConfirm, InlineMessage, RowState, UiIcon } from "@/app/organizer/setup-ui";
+import type { loadGroupMatches } from "@/src/tournament/group-matches";
+import styles from "./group-matches.module.css";
+
+type GroupMatchesData = NonNullable<Awaited<ReturnType<typeof loadGroupMatches>>>;
+type GroupMatch = GroupMatchesData["rounds"][number]["matches"][number];
+type Court = Pick<GroupMatchesData["courts"][number], "id" | "name" | "occupied">;
+type SaveResult = Awaited<ReturnType<typeof assignMatchToCourtAction>>;
+
+export function MatchRow({ match, courts, canAssign }: { match: GroupMatch; courts: Court[]; canAssign: boolean }) {
+  const router = useRouter();
+  const savedCourtId = match.assignment?.active ? match.assignment.courtId : "";
+  // The optimistic value falls back to the saved court when the save ends, so a failed save reverts the select.
+  const [courtId, setOptimisticCourtId] = useOptimistic(savedCourtId);
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<SaveResult | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const inFlightRef = useRef(false);
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const failedAvailabilityRef = useRef<string | null>(null);
+
+  const matchName = `${match.homeTeamName} vs ${match.awayTeamName}`;
+  const completed = match.resultType !== "unplayed";
+  const editable = canAssign && !completed;
+  const selectId = `court-${match.id}`;
+  const errorId = `court-error-${match.id}`;
+  const noCourtAvailable = savedCourtId === "" && courts.every((court) => court.occupied);
+  const failed = result?.ok === false;
+  const availability = `${savedCourtId}|${courts.map((court) => `${court.id}:${court.occupied}`).join("|")}`;
+
+  // Keep a failure through its own refresh, then clear it once assignments change, because it may no longer be true.
+  useEffect(() => {
+    if (pending || !failed) failedAvailabilityRef.current = null;
+    else if (failedAvailabilityRef.current === null) failedAvailabilityRef.current = availability;
+    else if (failedAvailabilityRef.current !== availability) setResult(null);
+  }, [pending, failed, availability]);
+
+  useEffect(() => {
+    if (confirmRemove) confirmRef.current?.querySelector("button")?.focus();
+  }, [confirmRemove]);
+
+  function save(nextCourtId: string, unconfirmedMessage: string, action: () => Promise<SaveResult>) {
+    if (inFlightRef.current || pending) return;
+    inFlightRef.current = true;
+    setConfirmRemove(false);
+    setResult(null);
+    startTransition(async () => {
+      setOptimisticCourtId(nextCourtId);
+      try {
+        const saved = await action();
+        setResult(saved);
+        // A rejected change usually means this page is out of date. Successful actions revalidate it themselves.
+        if (!saved.ok) router.refresh();
+      } catch {
+        setResult({ ok: false, message: unconfirmedMessage });
+      } finally {
+        inFlightRef.current = false;
+      }
+    });
+  }
+
+  function chooseCourt(nextCourtId: string) {
+    const court = courts.find((item) => item.id === nextCourtId);
+    if (!court || nextCourtId === savedCourtId) return;
+    save(
+      nextCourtId,
+      `Could not confirm that match ${matchName} was saved on court “${court.name}”. Check the connection and reload before trying again.`,
+      () => savedCourtId ? moveMatchToCourtAction(match.id, nextCourtId) : assignMatchToCourtAction(match.id, nextCourtId)
+    );
+  }
+
+  function removeAssignment() {
+    save(
+      "",
+      `Could not confirm that match ${matchName} was removed from court “${match.assignment?.courtName}”. Check the connection and reload before trying again.`,
+      () => removeMatchAssignmentAction(match.id)
+    );
+    // The confirmation and Remove button disappear, so keep keyboard focus in the row.
+    selectRef.current?.focus();
+  }
+
+  return <li className={styles.matchRow}>
+    <span className={styles.teams}><span>{match.homeTeamName}</span><span className={styles.vs}>vs</span><span>{match.awayTeamName}</span></span>
+    <span className={`${styles.groupBadge} ${match.group === "Group B" ? styles.groupB : styles.groupA}`}><span className="sr-only">Group </span>{match.group === "Group B" ? "B" : "A"}</span>
+    <span className={styles.state}>
+      {match.resultType === "normal" && <Badge>Completed</Badge>}
+      {match.resultType === "forfeit" && <Badge tone="warning">Forfeit</Badge>}
+      {editable && (result
+        ? <RowState state={result.ok ? "saved" : "failed"}>{result.ok ? "Saved" : "Failed"}</RowState>
+        : pending && <RowState state="saving">Saving…</RowState>)}
+    </span>
+    {editable ? <>
+      <div className={styles.court}>
+        <label htmlFor={selectId} className={styles.courtLabel}>Court<span className="sr-only"> for {matchName}</span></label>
+        <div className="select-wrap">
+          <select
+            ref={selectRef}
+            id={selectId}
+            value={courtId}
+            disabled={noCourtAvailable}
+            aria-busy={pending}
+            aria-invalid={failed || undefined}
+            aria-describedby={failed ? errorId : undefined}
+            onChange={(event) => chooseCourt(event.target.value)}
+          >
+            {courtId === "" && <option value="">{courts.length === 0 ? "No courts" : noCourtAvailable ? "No free court" : "Unassigned"}</option>}
+            {courts.map((court) => {
+              const taken = court.occupied && court.id !== savedCourtId;
+              return <option key={court.id} value={court.id} disabled={taken || (pending && court.id !== courtId)}>{court.name}{taken ? " (occupied)" : ""}</option>;
+            })}
+          </select>
+          <UiIcon name="chevron" size={16} />
+        </div>
+      </div>
+      <div className={styles.actions}>
+        {savedCourtId !== "" && !confirmRemove && <Button variant="small" className={styles.remove} type="button" disabled={pending} aria-label={`Remove ${matchName} from court ${match.assignment?.courtName}`} onClick={() => setConfirmRemove(true)}>Remove</Button>}
+      </div>
+    </> : <span className={styles.courtName}>{match.assignment ? <><span className="sr-only">Court: </span>{match.assignment.courtName}</> : null}</span>}
+    {editable && confirmRemove && savedCourtId !== "" && <div ref={confirmRef} className={styles.feedback}><InlineConfirm
+      title={`remove ${matchName} from court ${match.assignment?.courtName}`}
+      consequence={`Remove match ${matchName} from court “${match.assignment?.courtName}”? The court becomes free and the match leaves the public upcoming games.`}
+      onCancel={() => { setConfirmRemove(false); selectRef.current?.focus(); }}
+      onConfirm={removeAssignment}
+    /></div>}
+    {result?.ok === false && <div className={styles.feedback}><InlineMessage id={errorId} tone="danger">{result.message}</InlineMessage></div>}
+  </li>;
+}

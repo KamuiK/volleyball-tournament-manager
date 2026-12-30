@@ -11,7 +11,7 @@
 - WP-03 is complete as of 10 November 2026.
 - WP-04 is complete as of 12 December 2026, declared by the product owner. Commits: 4427cba (10 November 2026), b1ff6a2 (11 November 2026), ec0f6bb (Step A UI design, 11 December 2026), 4b92d23 (court-rename fix) and 4866be5 (authenticated organizer E2E and development database guard), both 11 December 2026. See the WP-04 completion record.
 - WP-05 is complete as of 12 December 2026, merged through pull request #1 (merge commit 47b1824). See the WP-05 completion record.
-- WP-06 is in progress, delivered in two steps (D-31). Step A (court assignment rules, server actions, loader, tests) is complete as of 30 December 2026, commit f569376. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is pending. See the WP-06 Step A completion record.
+- WP-06 is in progress, delivered in two steps (D-31). Step A (court assignment rules, server actions, loader, tests) is complete as of 30 December 2026, commit f569376. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is implemented, PR open, as of 30 December 2026. See the WP-06 completion records.
 - D-30 (top two per group qualify directly to semifinals) is reflected in this plan and the requirements as of 30 December 2026.
 - The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents. Decisions D9–D17 were added on 11 December 2026.
 - A work package starts only when the product owner names it, which approves it through to an open pull request (D-32).
@@ -135,7 +135,7 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-03 | Organizer authentication and authorization | M | WP-02 | Complete; 10 November 2026 |
 | WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | Complete; 12 December 2026 (final commits 4b92d23, 4866be5) |
 | WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Complete; 12 December 2026 (PR #1, merge commit 47b1824) |
-| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | In progress; Step A complete 30 December 2026 (f569376); Step B (organizer UI and public `/upcoming`) not started |
+| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | In progress; Step A complete 30 December 2026 (f569376); Step B (organizer UI and public `/upcoming`) implemented, PR open |
 | WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started |
 | WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Not started |
 | WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Not started |
@@ -222,7 +222,7 @@ Completed on 12 December 2026 and merged through pull request #1 (merge commit 4
 
 ### WP-06 Step A completion record
 
-Step A completed on 30 December 2026, committed directly to `main` as f569376 "feat(courts): add court assignment rules and server actions (WP-06 Step A)". Step B (organizer UI and public `/upcoming` page) is not started. Design decisions: D-29, D-30, and D-31 in `docs/05-open-questions.md`.
+Step A completed on 30 December 2026, committed directly to `main` as f569376 "feat(courts): add court assignment rules and server actions (WP-06 Step A)". Step B is recorded below. Design decisions: D-29, D-30, and D-31 in `docs/05-open-questions.md`.
 
 - Assignment rules in `src/tournament/court-assignments.ts`: assign, move (free court only), remove (active assignments only), and `releaseMatchAssignment(tx, matchId)` (idempotent, caller-owned transaction). All writes run in the row-locked tournament transaction and require stage `groups`. Conflict messages name the team, court, and match.
 - Organizer-authorized, UUID-validated server actions in `app/organizer/actions.ts`.
@@ -232,6 +232,18 @@ Step A completed on 30 December 2026, committed directly to `main` as f569376 "f
 - Known follow-ups for Step B: drop the "involving <team>" clause from court-conflict messages. No result or forfeit code calls the release function yet; that belongs to WP-07 and WP-10, and any future writer to `court_assignments` must use the same tournament row lock.
 - An accidental `wp06-step-a.diff` file was committed with the step; it is to be removed.
 - Not recorded: actual effort and exact final test counts.
+
+### WP-06 Step B record (implemented, PR open)
+
+Implemented on 30 December 2026 on branch `wp-06-court-assignment-ui`. Not complete until merged.
+
+- Organizer: `/organizer/group-matches` has a court select per match (saves on change, reverts on failure), a Remove button with inline confirmation, and a courts panel with free and occupied courts. Controls exist only in stage `groups` and for uncompleted matches; the server rules from Step A stay authoritative.
+- Public: `/upcoming` lists assigned uncompleted group matches with teams, group and round, and court. No login, no internal IDs, rendered per request. The home page links to it.
+- The "involving <team>" clause was dropped from court-conflict messages.
+- No schema, migration, or dependency change.
+- Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout and save flow were checked in a browser with in-memory data at 320, 640, 700, 1000, and 1300px, and at 200% text size at 320 and 640px.
+- Not verified: the database-gated tests (including the new checks of the public loader) and the authenticated E2E suite (extended with assign, publish, and remove) were not run, because the development database variables were not set.
+- Known issue outside this package: on the setup page, section headings have a large blank gap at 640px and below, caused by the shared `.section-head__copy` flex basis. It is overridden on the group matches page only.
 
 ## Rehearsal checklist
 
@@ -251,4 +263,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete, and WP-06 Step A is complete (f569376). Next: plan WP-06 Step B — organizer court controls on `/organizer/group-matches` and the public `/upcoming` page — using `docs/next-work-package.md` and decisions D-29 and D-31. It starts when the product owner names it (D-32).
+WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete. WP-06 is implemented with its Step B pull request open. Next after the merge: WP-07 — Group results, validation, and standings. It starts when the product owner names it (D-32).
