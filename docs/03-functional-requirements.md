@@ -1,6 +1,6 @@
 # Functional requirements
 
-Status: Approved MVP baseline | 2026-11-05
+Status: Approved MVP baseline | 2026-11-05; qualification format updated 2026-12-30 per D-30
 
 ## FR-01 — Current tournament and setup
 Expose one current tournament only. No tournament picker, history interface, or multi-active management. Support 10–12 team names and two groups (5+5, 5+6, 6+6). Require every team to have one group, valid group sizes, and at least one named court before explicit Start group stage.
@@ -8,7 +8,7 @@ Courts require nonempty distinguishable names. Delete unused courts; block delet
 Do not expose ordinary edits that invalidate already-created results or participants; resets are the supported restart mechanism. Exact setup-edit boundaries are finalized in Phase 2 without weakening stage locks.
 
 ## FR-02 — Pairings and ordering
-Single round robin within each group. Top four per group qualify; no cross-group points comparison. Show uncompleted group matches in stable round-robin rounds, interleaving groups. A five-team group has two matches and one bye per round; a six-team group has three matches per round. Display order is guidance, not an enforced time/rest schedule.
+Single round robin within each group. Top two per group qualify directly for the semifinals; no cross-group points comparison. Show uncompleted group matches in stable round-robin rounds, interleaving groups. A five-team group has two matches and one bye per round; a six-team group has three matches per round. Display order is guidance, not an enforced time/rest schedule.
 
 ## FR-03 — Court assignment
 Manually assign eligible matches. One uncompleted assigned match per court, per team, and one court per match. Reject conflicts with explanatory messages. Move only to a free court; remove assignments freely while uncompleted. Save of result or forfeit releases court and teams. Maintain historical court information on completed matches. Knockout assignments require an open round and known participants.
@@ -16,12 +16,11 @@ Public upcoming games contain assigned uncompleted matches only, showing teams, 
 
 ## FR-04 — Group scoring
 Exactly two fully played sets to 21; no two-point advantage; 21–20 valid. No deciding set. Results 2–0, 1–1, 0–2. Win 2 table points, draw 1 each, loss 0.
-Rank by: (1) table points; (2) total rally-point difference; (3) total rally points scored; (4) head-to-head if exactly two teams remain tied; (5) drawing lots. Apply criteria to remaining tied teams; head-to-head cannot resolve a drawn direct match. A remaining tie must have an organizer-recorded lot outcome before quarterfinals, without score manipulation.
+Rank by: (1) table points; (2) total rally-point difference; (3) total rally points scored; (4) head-to-head if exactly two teams remain tied; (5) drawing lots. Apply criteria to remaining tied teams; head-to-head cannot resolve a drawn direct match. A remaining tie that affects the order of ranks 1 and 2 or the cut between ranks 2 and 3 must have an organizer-recorded lot outcome before semifinals, without score manipulation.
 Difference = points scored minus points conceded across all group sets. Display rank, team, played, wins, draws, losses, points for/against, difference, table points. Incomplete standings are provisional.
 
 ## FR-05 — Knockout bracket and scoring
-- QF1 A1–B4; QF2 A2–B3; QF3 A3–B2; QF4 A4–B1.
-- SF1 winner QF1–winner QF3; SF2 winner QF2–winner QF4.
+- SF1 A1–B2; SF2 B1–A2. There are no quarterfinals.
 - Final: semifinal winners; optional third place: semifinal losers.
 First two sets to 21, win by two, cap 23 (23–22 valid). At 1–1, deciding set to 11 without two-point advantage. No third set after 2–0; no draws.
 Validation accepts only nonnegative integer scores and valid set endings; reject impossible additional points or sets.
@@ -30,12 +29,11 @@ Validation accepts only nonnegative integer scores and valid set endings; reject
 One authorized operator enters completed set scores from physical sheets. Derive match result. Successful save immediately updates public data and calculations; existing clients see it on their next successful check. No approval or audit trail. Permit corrections only in the open stage, subject to score validation. Reject invalid writes without replacing saved data. Result entry does not require a prior court assignment, allowing paper-sheet entry even if assignment was missed.
 
 ## FR-07 — Stage control
-Explicit transitions: setup → groups → quarterfinals → semifinals → final stage → finalized.
-- Start quarterfinals locks all group results and standings, resolves qualifiers.
-- Start semifinals locks quarterfinal results.
+Explicit transitions: setup → groups → semifinals → final stage → finalized.
+- Start semifinals locks all group results and standings, resolves qualifiers.
 - Start final stage locks semifinal results.
 - Finalize locks final/third-place results as applicable.
-Each transition requires complete valid required matches and confirmation. Group transition also requires resolved rankings. No automatic transitions, normal unlocking, or reopening. Block locked edits beyond merely hiding UI controls. Reset is a whole-attempt restart, not selective unlock.
+Each transition requires complete valid required matches and confirmation. The transition from groups also requires every tie that needs a lot outcome (FR-04) to be resolved. No automatic transitions, normal unlocking, or reopening. Block locked edits beyond merely hiding UI controls. Reset is a whole-attempt restart, not selective unlock.
 
 ## FR-08 — Third place
 Toggle the match until finalization. Enabled: its result determines third/fourth and is required to finalize. Disabled: compare semifinal losers' signed total point differences across their respective semifinal sets, including deciding/forfeit sets. Higher difference third, other fourth; equal means joint third and no fourth. Do not compare other matches or apply further tie-breakers.

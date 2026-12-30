@@ -4,17 +4,17 @@ Last updated: 30 December 2026 (checkpoint)
 
 ## Purpose
 
-Read this file first when continuing the project in a new thread. It records the current handoff, not permission to implement. Inspect the latest repository state and report discrepancies before proceeding.
+Read this file first when continuing the project in a new thread. It records the current handoff. Work starts when the product owner names a package (D-32). Inspect the latest repository state and report discrepancies before proceeding.
 
-Note: D-30 (14 December 2026) changed qualification to the top two per group with direct semifinals. FR-02, FR-05, and FR-07 in `docs/03-functional-requirements.md` and the WP-08/WP-09 text in `docs/10-sprint-plan.md` still describe quarterfinals until WP-08 planning updates them. WP-06 touches group matches only.
+Note: D-30 (14 December 2026) changed qualification to the top two per group with direct semifinals. The requirements and sprint plan now match. The `match_stage` and `tournament_stage` database enums still contain an unused `quarterfinals` value; whether to keep or remove it is a schema question for WP-08.
 
 ## Current status
 
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
 - WP-01, WP-02A, WP-02, WP-03, WP-04, WP-05: complete.
   - WP-05 was merged on 12 December 2026 through pull request #1 (merge commit 47b1824). Details: `docs/10-sprint-plan.md`, WP-05 completion record.
-- WP-06 — Court assignment and public upcoming games: in progress. The plan was approved on 15 December 2026 (D-29, D-31 in `docs/05-open-questions.md`). Step A (assignment rules, server actions, loader, tests; commit f569376, 30 December 2026) is complete. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is next; its Codex prompt has not been written or approved yet. Implementation of Step B requires explicit approval of that prompt.
-- WP-07 and later: not started; separate approval required.
+- WP-06 — Court assignment and public upcoming games: in progress. The plan was approved on 15 December 2026 (D-29, D-31 in `docs/05-open-questions.md`). Step A (assignment rules, server actions, loader, tests; commit f569376, 30 December 2026) is complete. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is next. `/wp 06` means Step B.
+- WP-07 and later: not started.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -30,7 +30,7 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 2. Choosing a free court in the select saves immediately (assign or move) with no confirmation. Remove is a separate button with an inline confirmation. Only free courts are selectable; a failed save reverts the select and the message names the team, court, and match.
 3. The public upcoming-games page lives at `/upcoming`.
 4. Delivery in two steps: Step A (rules, server actions, loader, tests; complete) and Step B (organizer UI and public page).
-5. Documentation drift from D-30 is handled by the note above now and a full update during WP-08 planning.
+5. Documentation drift from D-30 was corrected on 30 December 2026.
 
 ## What WP-05 delivered (context for WP-06)
 
@@ -65,7 +65,6 @@ Sources: `docs/03-functional-requirements.md` (FR-03), `docs/10-sprint-plan.md` 
 
 ## Remaining planning items
 
-- Write the Step B plan and planning-first Codex prompt (organizer UI on `/organizer/group-matches` and the public `/upcoming` page), using the same format as Step A and the decisions above.
 - Step B review points: select-on-change saving with revert on failure, Remove with inline confirmation, public page exposes no IDs and renders dynamically without caching, and layout at 320px and 200% zoom.
 - The earlier concurrency question is resolved by Step A: all assignment writes take the tournament row lock, and the unique active-court index is a backstop. Any future writer to `court_assignments` (WP-07, WP-10) must use the same lock.
 
@@ -85,11 +84,11 @@ Sources: `docs/03-functional-requirements.md` (FR-03), `docs/10-sprint-plan.md` 
 
 ## Boundaries
 
-- Do not implement scoring, standings, later stage transitions, knockout progression, resets, public auto-updating, or deployment unless a separate approval covers a specific work package.
+- Do not implement scoring, standings, later stage transitions, knockout progression, resets, public auto-updating, or deployment unless the named work package covers it.
 - Any schema or migration change must be explained first and approved. Preserve the court-assignment court foreign key's `ON DELETE NO ACTION` and `DEFERRABLE INITIALLY DEFERRED` behavior.
 - Never use production data or expose secrets, credentials, or private configuration. Run database checks only against the confirmed development Neon branch. Do not weaken the development-target guard or give CI database credentials.
-- Do not stage, commit, push, create a PR, or perform production operations without explicit approval.
+- Do not merge, push to `main`, or perform production operations without explicit approval.
 
-## Starter message for a new conversation
+## Starting the next package
 
-Use the GitHub connector to read `docs/next-work-package.md` from `main` in `KamuiK/volleyball-tournament-manager`. Follow its current handoff instructions, inspect the repository state and referenced documents, and present the WP-06 Step B plan with options, using the approved decisions D-29 and D-31. Do not edit files or begin implementation until I explicitly approve the plan.
+Open Claude Code in the repository and enter `/wp 06`.

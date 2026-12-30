@@ -11,12 +11,11 @@
 - WP-03 is complete as of 10 November 2026.
 - WP-04 is complete as of 12 December 2026, declared by the product owner. Commits: 4427cba (10 November 2026), b1ff6a2 (11 November 2026), ec0f6bb (Step A UI design, 11 December 2026), 4b92d23 (court-rename fix) and 4866be5 (authenticated organizer E2E and development database guard), both 11 December 2026. See the WP-04 completion record.
 - WP-05 is complete as of 12 December 2026, merged through pull request #1 (merge commit 47b1824). See the WP-05 completion record.
-- WP-06 is in progress, delivered in two steps (D-31). Step A (court assignment rules, server actions, loader, tests) is complete as of 30 December 2026, commit f569376. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is pending; its prompt requires explicit approval before implementation. See the WP-06 Step A completion record.
-- D-30 (top two per group qualify directly to semifinals) supersedes the quarterfinal wording in this plan, in FR-02, FR-05, and FR-07. That text stays unchanged until WP-08 planning; do not rely on it for WP-08 or WP-09.
+- WP-06 is in progress, delivered in two steps (D-31). Step A (court assignment rules, server actions, loader, tests) is complete as of 30 December 2026, commit f569376. Step B (organizer UI on `/organizer/group-matches` and the public `/upcoming` page) is pending. See the WP-06 Step A completion record.
+- D-30 (top two per group qualify directly to semifinals) is reflected in this plan and the requirements as of 30 December 2026.
 - The UI design specification (`docs/12-ui-design-spec.md`) was approved on 11 December 2026 and governs visual values wherever it differs from earlier documents. Decisions D9–D17 were added on 11 December 2026.
-- Each subsequent work package requires explicit approval before implementation.
+- A work package starts only when the product owner names it, which approves it through to an open pull request (D-32).
 - AI-assisted implementation moved from Codex Free to Claude Code on 30 December 2026; reassess if usage limits interfere.
-- Every handover prompt must begin with a descriptive project, phase, topic, or work-package header.
 
 ## Planning assumptions
 
@@ -96,7 +95,7 @@ Goal: Complete tournament progression and public experience.
 
 - Qualification ties can be resolved, including externally drawn lot outcomes.
 - Explicit stage transitions enforce completion checks and lock previous stages.
-- Quarterfinals, semifinals, final, and optional third-place match work correctly.
+- Semifinals, final, and optional third-place match work correctly.
 - Phase-specific score validation, administrative forfeits, and placements are correct.
 - Disabling third place uses the approved signed semifinal point-difference comparison.
 - Public groups, matches, results, standings, bracket, and placements work on mobile.
@@ -136,13 +135,13 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-03 | Organizer authentication and authorization | M | WP-02 | Complete; 10 November 2026 |
 | WP-04 | Tournament setup: teams, groups, and courts | M | WP-02A, WP-03 | Complete; 12 December 2026 (final commits 4b92d23, 4866be5) |
 | WP-05 | Group pairings and stable round-robin order | M | WP-04; uses WP-02A patterns | Complete; 12 December 2026 (PR #1, merge commit 47b1824) |
-| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | In progress; Step A complete 30 December 2026 (f569376); Step B (organizer UI and public `/upcoming`) pending prompt approval |
-| WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started; approval required |
-| WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Not started; approval required |
-| WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Not started; approval required |
-| WP-10 | Third place, forfeits, and placements | M | WP-09; uses WP-02A patterns | Not started; approval required |
-| WP-11 | Public pages and automatic updates | M | WP-06; full value after WP-10; uses WP-02A patterns | Not started; approval required |
-| WP-12 | Resets, quality checks, and deployment | M | WP-10, WP-11 | Not started; approval required |
+| WP-06 | Court assignment and public upcoming games | M | WP-05; uses WP-02A patterns | In progress; Step A complete 30 December 2026 (f569376); Step B (organizer UI and public `/upcoming`) not started |
+| WP-07 | Group results, validation, and standings | L | WP-06; uses WP-02A patterns | Not started |
+| WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Not started |
+| WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Not started |
+| WP-10 | Third place, forfeits, and placements | M | WP-09; uses WP-02A patterns | Not started |
+| WP-11 | Public pages and automatic updates | M | WP-06; full value after WP-10; uses WP-02A patterns | Not started |
+| WP-12 | Resets, quality checks, and deployment | M | WP-10, WP-11 | Not started |
 
 ### WP-02A definition of done
 
@@ -248,8 +247,8 @@ Step A completed on 30 December 2026, committed directly to `main` as f569376 "f
 
 ## Tracking cadence
 
-After each package, record completion date, actual effort, tests/manual verification, blockers, and the next approval needed. At each sprint review, compare planned versus actual effort and update target dates explicitly. Sprint membership does not authorize implementation of an unapproved package.
+After each package, record completion date, actual effort, tests/manual verification, blockers, and open questions. At each sprint review, compare planned versus actual effort and update target dates explicitly. Sprint membership does not authorize implementation of a package the product owner has not named.
 
 ## Next action
 
-WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete, and WP-06 Step A is complete (f569376). Next: plan WP-06 Step B — organizer court controls on `/organizer/group-matches` and the public `/upcoming` page — using `docs/next-work-package.md` and decisions D-29 and D-31. Present the plan with options and the Step B prompt for approval. No implementation is authorized by this status update.
+WP-01, WP-02A, WP-02, WP-03, WP-04, and WP-05 are complete, and WP-06 Step A is complete (f569376). Next: plan WP-06 Step B — organizer court controls on `/organizer/group-matches` and the public `/upcoming` page — using `docs/next-work-package.md` and decisions D-29 and D-31. It starts when the product owner names it (D-32).

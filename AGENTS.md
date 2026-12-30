@@ -6,7 +6,7 @@ Volleyball Tournament Manager is a mobile-first web application for managing one
 
 ## Working rules
 
-- Implement only explicitly approved work packages.
+- Implement only work packages the product owner has named. Naming a package approves it through to an open pull request; merging stays with the product owner (D-32).
 - Keep changes small and focused; do not perform unrelated refactoring.
 - Use conventional commit messages.
 - Use TypeScript strict mode.
@@ -59,4 +59,4 @@ npm run format
 
 ## Current status
 
-The current work-package status and next step live in `docs/next-work-package.md`; completion records live in `docs/10-sprint-plan.md`. Read the handoff first. Scoring, standings, knockout progression, public updating, and resets remain in their later approval-gated work packages.
+The current work-package status and next step live in `docs/next-work-package.md`; completion records live in `docs/10-sprint-plan.md`. Read the handoff first. Scoring, standings, knockout progression, public updating, and resets remain in their later work packages.

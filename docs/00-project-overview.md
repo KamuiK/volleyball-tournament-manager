@@ -108,7 +108,7 @@ The `esbuild` and `fsevents` install scripts were explicitly approved for this p
 
 ## Next work package
 
-WP-06 — Court assignment and public upcoming games — is next. Planning may start now; implementation requires explicit approval of the plan and the first prompt. See `docs/next-work-package.md`.
+WP-06 — Court assignment and public upcoming games — is in progress; Step B is next. A package starts when the product owner names it (D-32). See `docs/next-work-package.md`.
 
 ## Repository links
 
