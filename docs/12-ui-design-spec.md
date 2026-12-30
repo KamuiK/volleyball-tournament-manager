@@ -138,7 +138,7 @@ Layout: same two-column shell. Main column: rounds, each a header (round name an
 
 Rows: teams (ellipsis on overflow), group badge, status, court select, actions. Show a chip only when the state is not the default. The court appears only in the court select or completed result, not duplicated in the status column.
 
-Required states: unassigned; assigned (court shown, move and remove); saving, saved, failed; team conflict; court conflict; match already assigned; all courts occupied; move to free court; remove confirmation; completed (result and historical court, no actions); forfeit (labelled Forfeit, assignments released); five-team round with a bye; group stage not started; all matches completed; loading.
+Required states: unassigned; assigned (court shown, move and remove); saving, saved, failed; team conflict; court conflict; match already assigned; all courts occupied; move to free court; remove confirmation; completed (result and historical court, no actions); forfeit (labelled Forfeit, assignments released); five-team round with a refereeing team (D-33); group stage not started; all matches completed; loading.
 
 Conflict messages name the team, court, and match, for example the team is already on a court, or the court is already assigned to a named match.
 

@@ -98,8 +98,8 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expect(page.getByRole("heading", { name: "Rounds" })).toBeVisible();
   const firstRound = page.getByRole("region", { name: "Round 1" });
   await expect(firstRound.getByText("4 matches")).toBeVisible();
-  await expect(page.getByText(`${firstGroupATeam} has a bye`)).toBeVisible();
-  await expect(page.getByText(`${firstGroupBTeam} has a bye`)).toBeVisible();
+  await expect(page.getByText(`${firstGroupATeam} is refereeing`)).toBeVisible();
+  await expect(page.getByText(`${firstGroupBTeam} is refereeing`)).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   // WP-06: assign, publish, and remove.

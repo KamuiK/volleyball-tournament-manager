@@ -36,8 +36,8 @@ describe("organizer group matches view", () => {
     expect(within(round).getByText("Bears")).toBeInTheDocument();
     expect(within(round).getByText("A", { selector: "span:not(.sr-only)" })).toHaveTextContent("Group A");
     expect(within(round).getByText("B", { selector: "span:not(.sr-only)" })).toHaveTextContent("Group B");
-    expect(within(round).getByText("Eagles has a bye")).toBeInTheDocument();
-    expect(within(round).getByText("Falcons has a bye")).toBeInTheDocument();
+    expect(within(round).getByText("Eagles is refereeing")).toBeInTheDocument();
+    expect(within(round).getByText("Falcons is refereeing")).toBeInTheDocument();
   });
 
   it("shows not-started and empty states without inventing match rows", () => {

@@ -37,7 +37,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
           </section> : data.rounds.length === 0 ? <section className="plain-section" aria-labelledby="matches-empty-heading">
             <div className="section-head"><div className="section-head__copy"><h2 id="matches-empty-heading">No group matches available</h2><p>The group stage has started, but no persisted group matches were found.</p></div></div>
           </section> : <section className="plain-section" aria-labelledby="rounds-heading">
-            <div className="section-head"><div className="section-head__copy"><h2 id="rounds-heading">Rounds</h2><p>Choose a free court to assign or move a match. Teams absent from a five-team group round are shown as having a bye.</p></div></div>
+            <div className="section-head"><div className="section-head__copy"><h2 id="rounds-heading">Rounds</h2><p>Choose a free court to assign or move a match. In a five-team group, the team without a match in a round is refereeing.</p></div></div>
             {allCompleted && <InlineMessage tone="success">All group matches are completed.</InlineMessage>}
             <div className={styles.roundList}>
               {data.rounds.map((round) => <section key={round.roundNumber} className={styles.round} aria-labelledby={`round-${round.roundNumber}`}>
@@ -45,7 +45,7 @@ export function GroupMatchesView({ data }: { data: GroupMatchesData | null }) {
                 <ul className={styles.matchList} aria-label={`Round ${round.roundNumber} matches`}>
                   {round.matches.map((match) => <MatchRow key={match.id} match={match} courts={courtOptions} canAssign={canAssign} />)}
                 </ul>
-                {round.byes.map((bye) => <p key={`${bye.group}-${bye.teamName}`} className={styles.byeLine}><strong>{bye.group === "Group B" ? "B" : "A"}</strong><span>{bye.teamName} has a bye</span></p>)}
+                {round.byes.map((bye) => <p key={`${bye.group}-${bye.teamName}`} className={styles.byeLine}><strong>{bye.group === "Group B" ? "B" : "A"}</strong><span>{bye.teamName} is refereeing</span></p>)}
               </section>)}
             </div>
           </section>}

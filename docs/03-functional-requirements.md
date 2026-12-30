@@ -8,7 +8,7 @@ Courts require nonempty distinguishable names. Delete unused courts; block delet
 Do not expose ordinary edits that invalidate already-created results or participants; resets are the supported restart mechanism. Exact setup-edit boundaries are finalized in Phase 2 without weakening stage locks.
 
 ## FR-02 — Pairings and ordering
-Single round robin within each group. Top two per group qualify directly for the semifinals; no cross-group points comparison. Show uncompleted group matches in stable round-robin rounds, interleaving groups. A five-team group has two matches and one bye per round; a six-team group has three matches per round. Display order is guidance, not an enforced time/rest schedule.
+Single round robin within each group. Top two per group qualify directly for the semifinals; no cross-group points comparison. Show uncompleted group matches in stable round-robin rounds, interleaving groups. A five-team group has two matches and one bye per round, shown as the refereeing team (D-33); a six-team group has three matches per round. Display order is guidance, not an enforced time/rest schedule.
 
 ## FR-03 — Court assignment
 Manually assign eligible matches. One uncompleted assigned match per court, per team, and one court per match. Reject conflicts with explanatory messages. Move only to a free court; remove assignments freely while uncompleted. Save of result or forfeit releases court and teams. Maintain historical court information on completed matches. Knockout assignments require an open round and known participants.
