@@ -6,6 +6,7 @@ import { saveGroupResultAction, saveKnockoutResultAction } from "@/app/organizer
 import { Button, InlineConfirm, InlineMessage } from "@/app/organizer/setup-ui";
 import { formatScore, getGroupSetError, type SetScore } from "@/src/tournament/group-scoring";
 import { getKnockoutSetError, needsDecidingSet } from "@/src/tournament/knockout-scoring";
+import { getRandomScore } from "@/src/tournament/test-scores";
 import styles from "./matches.module.css";
 
 type Draft = { home: string; away: string };
@@ -55,6 +56,16 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, sav
     setDraft((current) => current.map((set, index) => index === setIndex ? { ...set, [side]: value } : set));
     setErrors((current) => current.map((error, index) => index === setIndex ? null : error));
     setConfirming(false);
+  }
+
+  /** Development only. */
+  function fillRandomScore() {
+    const score = getRandomScore(knockout);
+    setDraft((current) => current.map((_, index) => {
+      const set = score[index];
+      return set ? { home: String(set.homePoints), away: String(set.awayPoints) } : { home: "", away: "" };
+    }));
+    setErrors([]);
   }
 
   function submit(event: FormEvent) {
@@ -126,6 +137,7 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, sav
           </div>;
         })}
       </div>
+      {process.env.NODE_ENV === "development" && !confirming && <div><Button type="button" disabled={pending || !open} onClick={fillRandomScore}>Random test score</Button></div>}
       {!open && <InlineMessage tone="locked">The {knockout ? "stage of this match" : "group stage"} is closed, so this result can no longer be saved.</InlineMessage>}
       {failure && <InlineMessage tone="danger">{failure}</InlineMessage>}
       {!confirming && <div className={styles.formActions}>

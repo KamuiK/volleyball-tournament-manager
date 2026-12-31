@@ -13,6 +13,7 @@ import {
   startGroupStageAction
 } from "@/app/organizer/actions";
 import { Badge, Button, FormField, IconButton, InlineConfirm, InlineMessage, LinkButton, ReadinessPanel, RowState, UiIcon } from "@/app/organizer/setup-ui";
+import { TestHelpers } from "@/app/organizer/test-helpers";
 import { stageLabels } from "@/src/tournament/stage-labels";
 import type { loadSetup } from "@/src/tournament/setup";
 import { getStartReadinessBlockers } from "@/src/tournament/setup-validation";
@@ -303,6 +304,7 @@ export function SetupForm({ setup }: { setup: Setup }) {
       </header>
       <div className="workspace">
         <div className="workspace__main">
+          {TestHelpers && !setupLocked && <TestHelpers kind="setup" />}
           <section className="plain-section" aria-labelledby="teams-heading">
             <div className="section-head">
               <div className="section-head__copy"><h2 id="teams-heading">Teams</h2><p>Set each team’s name and group. Groups must contain 5–6 teams.</p></div>
