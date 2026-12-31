@@ -156,9 +156,9 @@ Third place, forfeits, and placements (WP-10): the result form has a Record a fo
 
 Layout: the same single-column shell on every page: topbar with tournament name and stage, navigation, page header, update status, content. The navigation uses the underlined links of the stage tabs, 44px high, in the order Home, Groups, Matches, Upcoming, Standings, Bracket; at 640px and below it becomes a grid, so no page is hidden behind sideways scrolling.
 
-Update status: the time of the last successful check, a note on how often the page checks, and a Refresh button (44px high) that reads Checking… while a check runs and keeps the focus. After a failed check a neutral message below it says that the page may be out of date; the last data stays visible. Only a failed first load uses the danger message.
+Update status: the time of the last successful check, a note on how often the page checks (or, once finalized, that automatic checks have stopped), and a Refresh button (44px high) that reads Checking… while a check runs and keeps the focus. After a failed check a neutral message below it says that the page may be out of date; the last data stays visible. Only a failed first load uses the danger message.
 
-Content: Home shows placements (once finalized), upcoming games, and the latest results. Groups lists teams, with rank and points once there are results. Matches lists every match by round with its result, "Assigned to" and the court, or "No result yet", and filters by group or knockout. Assigned matches are never described as being played.
+Content: Home shows placements (once finalized), upcoming games, and the latest results. Groups lists teams, with rank and points once there are results. Matches lists every match by round with its result, "Assigned to" and the court, or "No result yet", and filters by group or knockout. During preparation, Matches shows the planned matches and Groups the current groups, each below a one-line note that they can still change (D-36). Assigned matches are never described as being played.
 
 ## Resolved decisions (2026-12-11)
 

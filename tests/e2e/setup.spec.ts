@@ -276,7 +276,7 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expectNoHorizontalOverflow(publicPage);
 
   // WP-11: every public page works without login and shows the finalized tournament.
-  await expect(publicPage.getByText(/regular checks have stopped/)).toBeVisible();
+  await expect(publicPage.getByText(/automatic checks have stopped/)).toBeVisible();
   await publicPage.getByRole("link", { name: "Home", exact: true }).click();
   await expect(publicPage.getByRole("list", { name: "Latest results" }).getByRole("listitem")).toHaveCount(5);
   await expect(publicPage.getByRole("list", { name: "Placements" }).getByRole("listitem")).toHaveCount(4);

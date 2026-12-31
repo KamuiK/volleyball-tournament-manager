@@ -52,6 +52,27 @@ describe("public data", () => {
     expect(data.knockout.map((row: { group: string; courtName: string | null }) => [row.group, row.courtName])).toEqual([["Semifinal 1", "Court 1"], ["Semifinal 2", null]]);
   });
 
+  it("publishes the planned matches during preparation, before any match is stored", async () => {
+    const team = (name: string, groupLabel: string) => ({ id: `secret-${name}`, name, groupLabel });
+    const groupA = ["A1", "A2", "A3", "A4", "A5"].map((name) => team(name, "Group A"));
+    const preparation = async (teams: object[]) => {
+      answer(tournament("setup"), teams);
+      groupMatches.mockResolvedValue({ tournament: { id: "secret", currentStage: "setup" }, rounds: [] });
+      knockout.mockResolvedValue({ semifinals: [], final: null, thirdPlace: null });
+      const { data } = await loadPublicSnapshot("matches");
+      expect(JSON.stringify(data)).not.toContain("secret");
+      return data!;
+    };
+    const full = await preparation([...groupA, ...["B1", "B2", "B3"].map((name) => team(name, "Group B"))]);
+    expect(full.started).toBe(false);
+    expect(full.rounds).toHaveLength(5);
+    expect(full.rounds[0]!.matches.map((row) => [row.group, row.homeTeamName, row.awayTeamName])).toEqual([["Group A", "A2", "A5"], ["Group B", "B2", "B3"], ["Group A", "A3", "A4"]]);
+    // The incomplete Group B names no refereeing team yet.
+    expect(full.rounds[0]!.refereeing).toEqual([{ group: "Group A", teamName: "A1" }]);
+    expect((await preparation([groupA[0]!])).rounds).toEqual([]);
+    expect((await preparation([])).rounds).toEqual([]);
+  });
+
   it("adds the latest results to home, and placements only once finalized", async () => {
     const rows = [
       { id: "secret-2", stage: "final", groupLabel: null, roundNumber: null, resultType: "forfeit", homeTeamName: "Alpine", awayTeamName: "Drift" },

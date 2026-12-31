@@ -120,21 +120,32 @@ describe("automatic updates", () => {
     expect(screen.getByRole("list", { name: "Round 1 matches" })).toHaveTextContent("1–1 (21–15, 15–21)");
   });
 
-  it("stops regular checks once the tournament is finalized, but still checks on return and on demand", async () => {
+  it("checks only on demand once the tournament is finalized", async () => {
     render(<MatchesView initial={snapshot()} />);
     respond(snapshot({}, "finalized"));
     await advance(checkInterval);
-    expect(screen.getByText(/regular checks have stopped/)).toBeInTheDocument();
+    expect(screen.getByText(/automatic checks have stopped/)).toBeInTheDocument();
     await advance(checkInterval * 5);
     expect(fetchMock).toHaveBeenCalledOnce();
-    respond(snapshot({}, "finalized"));
+    await setVisibility("hidden");
     await setVisibility("visible");
+    await act(async () => { window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })); await vi.advanceTimersByTimeAsync(0); });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    // After a reset, Refresh brings the new state and the automatic checks start again.
     respond(snapshot());
     await act(async () => { fireEvent.click(refresh()); await vi.advanceTimersByTimeAsync(0); });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     respond(snapshot());
     await advance(checkInterval);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not check when it opens with old finalized data", async () => {
+    const old = snapshot({}, "finalized");
+    vi.setSystemTime(start.getTime() + 60_000);
+    render(<MatchesView initial={old} />);
+    await advance(checkInterval);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("checks at once when it starts with old data, and adopts newer data from the server", async () => {
@@ -170,7 +181,7 @@ describe("automatic updates", () => {
     respond(snapshot());
     await advance(checkInterval);
     expect(filter).toHaveFocus();
-    respond({ ...snapshot(), data: { started: false, rounds: [], knockout: [] } });
+    respond({ ...snapshot(), tournament: null, data: null });
     await advance(checkInterval);
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
@@ -216,8 +227,17 @@ describe("public matches and groups", () => {
   it("explains preparation, unknown semifinal teams, and a missing tournament", () => {
     const base = snapshot();
     const { unmount } = render(<MatchesView initial={{ ...base, data: { started: false, rounds: [], knockout: [] } }} />);
-    expect(screen.getByText("The matches are shown once the group stage starts.")).toBeInTheDocument();
+    expect(screen.getByText(/There are no matches yet/)).toBeInTheDocument();
     unmount();
+    const planned = render(<MatchesView initial={{ ...base, data: { ...base.data!, started: false } }} />);
+    expect(screen.getByText(/These are the planned matches/)).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Round 1 matches" })).toHaveTextContent("Alpine vs Bears");
+    planned.unmount();
+    const onlyGroupA = render(<MatchesView initial={{ ...base, data: { started: false, rounds: [{ roundNumber: 1, matches: [match("Alpine", "Bears")], refereeing: [] }], knockout: [] } }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Group B" }));
+    expect(screen.getByText("There are no matches in this group yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Round 1" })).not.toBeInTheDocument();
+    onlyGroupA.unmount();
     const second = render(<MatchesView initial={base} />);
     expect(screen.getByText("The semifinal teams are known once the semifinals start.")).toBeInTheDocument();
     second.unmount();
@@ -228,11 +248,16 @@ describe("public matches and groups", () => {
   it("lists the teams of each group, with ranks only once there are results", () => {
     type Groups = NonNullable<Parameters<typeof GroupsView>[0]["initial"]>;
     const row = (teamName: string, played: number, tied = false) => ({ teamName, rank: 1, tied, byLot: false, played, wins: 0, draws: played, losses: 0, pointsFor: 0, pointsAgainst: 0, difference: 0, tablePoints: played });
-    const groups = (played: number, tied = false): Groups => ({ ...snapshot(), data: { tournamentName: "Summer Cup", started: true, groups: [{ group: "Group A", provisional: true, rows: [row("Alpine", played, tied)], results: [] }] } });
+    const groups = (played: number, tied = false, started = true): Groups => ({ ...snapshot(), data: { tournamentName: "Summer Cup", started, groups: [{ group: "Group A", provisional: true, rows: [row("Alpine", played, tied)], results: [] }, { group: "Group B", provisional: true, rows: [], results: [] }] } });
     const { unmount } = render(<GroupsView initial={groups(0)} />);
     expect(screen.getByRole("list", { name: "Group A teams" })).toHaveTextContent(/^Alpine$/);
     expect(screen.getByText("1 team")).toBeInTheDocument();
     unmount();
+    const preparation = render(<GroupsView initial={groups(0, false, false)} />);
+    expect(screen.getByText(/groups can still change/)).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Group A teams" })).toHaveTextContent(/^Alpine$/);
+    expect(screen.getByText("No teams yet.")).toBeInTheDocument();
+    preparation.unmount();
     render(<GroupsView initial={groups(1, true)} />);
     expect(screen.getByRole("list", { name: "Group A teams" })).toHaveTextContent("AlpineRank 1 (tied), 1 point");
     expect(screen.getByText("Provisional")).toBeInTheDocument();

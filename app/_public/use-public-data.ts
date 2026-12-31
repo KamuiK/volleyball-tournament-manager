@@ -11,7 +11,7 @@ const freshFor = 30_000;
 
 /**
  * Keeps the data of one public page current: about every 5 minutes while the page is visible, on return to it, and
- * on demand (FR-10). A failed check keeps the last data. Updating in place keeps scroll, focus, and filters.
+ * on demand (FR-10). Once the tournament is finalized, only on demand (D-36). A failed check keeps the last data. Updating in place keeps scroll, focus, and filters.
  */
 export function usePublicData<S extends PublicSection>(section: S, initial: PublicSnapshot<S> | null) {
   const [snapshot, setSnapshot] = useState(initial);
@@ -57,7 +57,8 @@ export function usePublicData<S extends PublicSection>(section: S, initial: Publ
     request.current = null;
   }, []);
 
-  const initialCheckedAt = useRef(initial?.checkedAt);
+  // Finalized data needs no automatic check, however old it is.
+  const initialCheckedAt = useRef(initial?.tournament?.stage === "finalized" ? undefined : initial?.checkedAt);
   useEffect(() => {
     const checkedAt = initialCheckedAt.current;
     if (checkedAt && Math.abs(Date.now() - Date.parse(checkedAt)) > freshFor) void check();
@@ -65,10 +66,11 @@ export function usePublicData<S extends PublicSection>(section: S, initial: Publ
 
   const finalized = snapshot?.tournament?.stage === "finalized";
   useEffect(() => {
+    if (finalized) return;
     let timer: ReturnType<typeof setInterval> | undefined;
     const start = () => {
       clearInterval(timer);
-      if (!finalized && document.visibilityState === "visible") timer = setInterval(() => void check(), checkInterval);
+      if (document.visibilityState === "visible") timer = setInterval(() => void check(), checkInterval);
     };
     const onVisibilityChange = () => {
       start();

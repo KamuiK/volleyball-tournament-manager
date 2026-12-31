@@ -310,10 +310,11 @@ Implemented on 30 December 2026 on branch `wp-10-third-place-forfeits` and merge
 Implemented on 30 December 2026 on branch `wp-11-public-pages`. Not complete until merged.
 
 - Pages: Home (`/`), `/groups`, and `/matches` are new or rebuilt; `/upcoming`, `/standings`, and `/bracket` keep their content. All six share one read-only frame with the tournament name, stage, and navigation (`app/_public/`).
-- Updates: `usePublicData` in `app/_public/use-public-data.ts` checks about every 5 minutes while the page is visible and once on return, and stops the regular checks once the tournament is finalized. Every page has Refresh, the time of the last successful check, and an outdated-data notice after a failed check. Data is replaced in place, so scroll, focus, and the match filter stay.
+- Updates: `usePublicData` in `app/_public/use-public-data.ts` checks about every 5 minutes while the page is visible and once on return, and stops all automatic checks once the tournament is finalized. Every page has Refresh, the time of the last successful check, and an outdated-data notice after a failed check. Data is replaced in place, so scroll, focus, and the match filter stay.
 - Data: `loadPublicSnapshot` in `src/tournament/public-data.ts` reads each page's data in one read-only, repeatable-read transaction, so a save is never half visible. It uses `readSnapshot` in `src/db/index.ts`, which returns or discards its connection even when the transaction cannot start. `GET /api/public/[section]` returns it as JSON without login and without internal IDs.
 - A failed first load shows an error with a working Refresh and recovers by itself; this replaces the former error pages.
 - The database-free E2E configurations now set an empty `DATABASE_URL`, because the home page reads the database. `tests/e2e/public.spec.ts` runs in CI with made-up endpoint answers.
+- Decisions after review (D-36, 31 December 2026): planned matches and groups are public during preparation, and a finalized page checks only with Refresh. `startGroupStage` and the public preview share `loadGroupPlan`.
 - Not included: resets and deployment (WP-12).
 - No schema, migration, or dependency change.
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with made-up data at 320, 640, and 1280px, and at 200% text size at 320 and 640px.

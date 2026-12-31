@@ -98,14 +98,14 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - `src/tournament/public-matches.ts`: all matches and the latest results, without internal IDs.
 - `GET /api/public/[section]`: the JSON the pages use to update themselves. No login; never add internal IDs.
 - `app/_public/`: the shared frame, `LivePage`, the `usePublicData` hook, and the match list. Each page's `view.tsx` is a client component that renders the current snapshot.
-- `/standings` and `/groups` publish no team names while the tournament is in preparation.
+- During preparation `/matches` shows planned matches and `/groups` the current groups (D-36). `loadGroupPlan` in `src/tournament/group-plan.ts` is used both for this and by `startGroupStage`, so the two always match. `/standings` shows nothing until the start.
 
 ## WP-12 scope reference
 
 Sources: `docs/03-functional-requirements.md` (FR-11), `docs/05-open-questions.md` (P2-01, P2-04, P2-05, P2-09), `docs/04-non-functional-requirements.md` (NFR-03, NFR-05, NFR-07), `docs/10-sprint-plan.md` (Sprint 4 and the rehearsal checklist).
 
 - Four resets, each authorized and confirmed. A reset that deletes assignments must take the current-tournament row lock.
-- After a reset, open public pages show the new state on their next check. On a finalized tournament the regular checks have stopped, so they see it on return or with Refresh.
+- After a reset, open public pages show the new state on their next check. On a finalized tournament all automatic checks have stopped (D-36), so they see it only with Refresh or a reload.
 - Hosting, domain, and the performance test conditions are still open decisions and need the product owner.
 
 ## Remaining planning items

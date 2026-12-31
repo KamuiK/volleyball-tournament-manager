@@ -66,8 +66,6 @@ describe("public standings", () => {
     const { rerender } = render(await StandingsPage());
     expect(screen.getByText("There is no current tournament.")).toBeInTheDocument();
     load.mockResolvedValueOnce({ ...data, tournament: { ...data.tournament, currentStage: "setup" } });
-    expect((await loadPublicStandings())?.groups).toEqual([]);
-    load.mockResolvedValueOnce({ ...data, tournament: { ...data.tournament, currentStage: "setup" } });
     rerender(await StandingsPage());
     expect(screen.getByText("The group stage has not started yet.")).toBeInTheDocument();
   });

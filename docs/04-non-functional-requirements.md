@@ -31,7 +31,7 @@ Under a repeatable mobile device/network profile agreed during Phase 2 and repre
 - Main public tournament content visible within 3 seconds.
 - Valid save/correction normally completes within 2 seconds.
 - Show progress while saving; prevent accidental repeated submission.
-- Visible public pages automatically check approximately every 5 minutes and on return; visitors cannot pause updates. Suspend periodic checks in the background.
+- Visible public pages automatically check approximately every 5 minutes and on return until the tournament is finalized (D-36); visitors cannot pause updates. Suspend periodic checks in the background.
 These are project test targets, not guarantees under all network conditions. Agree load scenario/test method in Phase 2; no paid monitoring implied.
 
 ## NFR-04 — Reliability and data integrity

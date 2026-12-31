@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "@/src/db";
 import { groups, matches, matchSets, teams } from "@/src/db/schema";
 import { loadGroupMatches } from "@/src/tournament/group-matches";
+import { loadGroupPlan } from "@/src/tournament/group-plan";
 import type { SetScore } from "@/src/tournament/group-scoring";
 import { loadKnockout } from "@/src/tournament/knockout";
 import type { Transaction } from "@/src/tournament/setup";
@@ -37,14 +38,27 @@ const toPublicMatch = (match: LoadedMatch, group: string, roundNumber: number | 
   courtName: match.resultType === "unplayed" && match.assignment?.active ? match.assignment.courtName : null
 });
 
-/** Every match of the current tournament: group matches by round, then the knockout matches that exist so far. */
+/** The group matches as they would be created now. Only a complete group of five has a refereeing team (D-33). */
+async function loadPlannedRounds(executor: Database | Transaction, tournamentId: string) {
+  return (await loadGroupPlan(executor, tournamentId)).filter((round) => round.matches.length > 0).map((round) => ({
+    roundNumber: round.roundNumber,
+    matches: round.matches.map(({ group, home, away }): PublicMatch => ({
+      group, roundNumber: round.roundNumber, homeTeamName: home.name, awayTeamName: away.name, sets: null, forfeit: false, courtName: null
+    })),
+    refereeing: round.byes.filter(({ group }) => round.matches.filter((match) => match.group === group).length === 2)
+      .map(({ group, team }) => ({ group: group as string, teamName: team.name }))
+  }));
+}
+
+/** Every match of the current tournament, planned ones during preparation: group matches by round, then the knockout matches that exist so far. */
 export async function loadPublicMatches(executor: Database | Transaction) {
   const group = await loadGroupMatches(executor);
   const knockout = await loadKnockout(executor);
   if (!group || !knockout) return null;
+  const started = group.tournament.currentStage !== "setup";
   return {
-    started: group.tournament.currentStage !== "setup",
-    rounds: group.rounds.map(({ roundNumber, matches: roundMatches, byes }) => ({
+    started,
+    rounds: !started ? await loadPlannedRounds(executor, group.tournament.id) : group.rounds.map(({ roundNumber, matches: roundMatches, byes }) => ({
       roundNumber,
       matches: roundMatches.map((match) => toPublicMatch(match, match.group, roundNumber)),
       refereeing: byes

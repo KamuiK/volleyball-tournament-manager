@@ -17,6 +17,7 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-05 group start on confirmed N
 
     const { closeDatabasePoolForTests } = await import("@/src/db");
     const { startGroupStage } = await import("@/src/tournament/setup");
+    const { loadPublicSnapshot } = await import("@/src/tournament/public-data");
     closePool = closeDatabasePoolForTests;
 
     async function createFixture(name: string) {
@@ -50,6 +51,7 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-05 group start on confirmed N
     const successName = `WP05 start ${randomUUID()}`;
     const successTournamentId = await createFixture(successName);
     try {
+      const planned = await loadPublicSnapshot("matches");
       const concurrentResults = await Promise.all([startGroupStage(), startGroupStage()]);
       expect(concurrentResults.filter((result) => result.ok)).toHaveLength(1);
       const savedMatches = await query`select m.sequence, m.round_number, g.label, home.name as home_name, away.name as away_name from matches m join groups g on g.id = m.group_id left join teams home on home.id = m.home_team_id left join teams away on away.id = m.away_team_id where m.tournament_id = ${successTournamentId} and m.stage = 'groups' order by m.sequence`;
@@ -69,6 +71,9 @@ describe.skipIf(!confirmedDevelopmentDatabase)("WP-05 group start on confirmed N
         ["Group A", `${successName} Team 3`, `${successName} Team 4`],
         ["Group B", `${successName} Team 8`, `${successName} Team 9`]
       ]);
+      // D-36: spectators see the same matches before and after the start.
+      expect(planned.data?.started).toBe(false);
+      expect(planned.data?.rounds).toEqual((await loadPublicSnapshot("matches")).data?.rounds);
       const repeated = await startGroupStage();
       expect(repeated.ok).toBe(false);
       const [matchCount] = await query`select count(*)::int as count from matches where tournament_id = ${successTournamentId} and stage = 'groups'`;

@@ -51,7 +51,7 @@ export function LivePage<S extends PublicSection>({ section, initial, children }
   const status = <div className={styles.status}>
     <p>
       <span>{snapshot ? <>Last checked: <LocalTime value={snapshot.checkedAt} /></> : "Not loaded yet"}</span>
-      <small>{finalized ? "The tournament is finalized, so regular checks have stopped." : "Checks for updates about every 5 minutes."}</small>
+      <small>{finalized ? "The tournament is finalized, so automatic checks have stopped. Use Refresh to check again." : "Checks for updates about every 5 minutes."}</small>
     </p>
     {/* Not disabled while checking, because that would drop the keyboard focus. */}
     <Button type="button" aria-disabled={checking} onClick={() => { if (!checking) void check(); }}>{checking ? "Checking…" : "Refresh"}</Button>

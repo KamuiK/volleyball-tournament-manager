@@ -39,7 +39,7 @@ describe("public home", () => {
     expect(within(screen.getByRole("list", { name: "Upcoming games" })).getByRole("listitem")).toHaveTextContent("Court 1Comets vs DriftFinal");
     expect(within(screen.getByRole("list", { name: "Latest results" })).getByRole("listitem")).toHaveTextContent("Alpine vs Bears2–0 (21–0, 21–0) ForfeitGroup A, Round 2");
     expect(screen.getByRole("list", { name: "Placements" })).toHaveTextContent("1st placeComets");
-    expect(screen.getByText(/regular checks have stopped/)).toBeInTheDocument();
+    expect(screen.getByText(/automatic checks have stopped/)).toBeInTheDocument();
   });
 
   it("stays usable while loading and when loading fails", async () => {

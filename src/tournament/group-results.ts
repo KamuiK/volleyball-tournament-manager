@@ -41,8 +41,7 @@ export async function loadPublicStandings(executor: Database | Transaction = db)
   return {
     tournamentName: data.tournament.name,
     started,
-    // Teams and groups can still change during preparation, so they are not published yet.
-    groups: (started ? data.standings : []).map(({ group, provisional, rows }) => ({
+    groups: data.standings.map(({ group, provisional, rows }) => ({
       group,
       provisional,
       rows: rows.map((row) => ({
