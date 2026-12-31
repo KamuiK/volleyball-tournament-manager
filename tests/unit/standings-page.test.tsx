@@ -1,14 +1,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { load, requireOrganizer } = vi.hoisted(() => ({ load: vi.fn(), requireOrganizer: vi.fn() }));
+const { load, trySnapshot, requireOrganizer } = vi.hoisted(() => ({ load: vi.fn(), trySnapshot: vi.fn(), requireOrganizer: vi.fn() }));
+vi.mock("@/src/tournament/public-data", () => ({ tryLoadPublicSnapshot: trySnapshot }));
 vi.mock("@/src/tournament/group-matches", () => ({ loadGroupMatches: load }));
 vi.mock("@/src/tournament/court-assignments", () => ({ releaseMatchAssignment: vi.fn() }));
 vi.mock("@/src/tournament/setup", () => ({ withLockedTournament: vi.fn() }));
 vi.mock("@/src/auth/authorization", () => ({ requireOrganizer }));
 
 import StandingsPage, { dynamic } from "@/app/standings/page";
-import StandingsError from "@/app/standings/error";
 import StandingsLoading from "@/app/standings/loading";
 import { loadPublicStandings } from "@/src/tournament/group-results";
 
@@ -26,7 +26,14 @@ const data = {
 };
 
 describe("public standings", () => {
-  beforeEach(() => { vi.resetAllMocks(); });
+  beforeEach(() => {
+    vi.resetAllMocks();
+    trySnapshot.mockImplementation(async (section) => {
+      expect(section).toBe("standings");
+      const standings = await loadPublicStandings();
+      return { checkedAt: new Date().toISOString(), tournament: standings && { name: "Summer Cup", stage: "groups" }, data: standings };
+    });
+  });
   afterEach(cleanup);
 
   it("shows standings and completed results without login, controls, or internal IDs", async () => {
@@ -43,7 +50,7 @@ describe("public standings", () => {
     expect(results).toHaveLength(1);
     expect(results[0]).toHaveTextContent("Alpine vs Bears1–1 (21–15, 15–21)Round 2");
     expect(within(screen.getByRole("region", { name: "Group B" })).getByText(/No results yet/)).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Refresh"]);
   });
 
   it("shows ranks decided by drawing lots", async () => {
@@ -63,10 +70,12 @@ describe("public standings", () => {
     expect(screen.getByText("The group stage has not started yet.")).toBeInTheDocument();
   });
 
-  it("has loading and error states", () => {
-    const { rerender } = render(<StandingsLoading />);
+  it("has loading and error states", async () => {
+    trySnapshot.mockResolvedValue(null);
+    const { unmount } = render(<StandingsLoading />);
     expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "true");
-    rerender(<StandingsError />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Standings could not be loaded.");
+    unmount();
+    render(await StandingsPage());
+    expect(screen.getByRole("alert")).toHaveTextContent("This page could not be loaded.");
   });
 });

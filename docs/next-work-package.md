@@ -1,6 +1,6 @@
-# Volleyball Tournament Manager — WP-11 handoff
+# Volleyball Tournament Manager — WP-12 handoff
 
-Last updated: 30 December 2026 (WP-10 implemented, PR open)
+Last updated: 30 December 2026 (WP-11 implemented, PR open)
 
 ## Purpose
 
@@ -11,10 +11,9 @@ Note: D-30 (14 December 2026) changed qualification to the top two per group wit
 ## Current status
 
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
-- WP-01 through WP-09: complete. WP-09 was merged on 30 December 2026 through pull request #7 (merge commit ff2365d). Details: `docs/10-sprint-plan.md`.
-- WP-10 — Third place, forfeits, and placements: implemented on branch `wp-10-third-place-forfeits`, PR open. Complete once merged.
-- WP-11 — Public pages and automatic updates: next, not started. It depends on WP-10 being merged to `main`.
-- WP-12: not started.
+- WP-01 through WP-10: complete. WP-10 was merged on 30 December 2026 through pull request #8 (merge commit 5e88523). Details: `docs/10-sprint-plan.md`.
+- WP-11 — Public pages and automatic updates: implemented on branch `wp-11-public-pages`, PR open. Complete once merged.
+- WP-12 — Resets, quality checks, and deployment: next, not started. It depends on WP-11 being merged to `main`.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -93,17 +92,25 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - `app/organizer/matches/`: `forfeit-form.tsx`, `third-place-setting.tsx`, `finalize.tsx`, and the shared `stage-transition.tsx`. `app/bracket/placements.tsx` is used by the Knockout tab and the public bracket page.
 - `loadPublicBracket` also returns `thirdPlace` and `placements`, including `finalized`.
 
-## WP-11 scope reference
+## What WP-11 delivered
 
-Sources: `docs/03-functional-requirements.md` (FR-10, FR-12), `docs/11-ui-ux-design-foundation.md` (public shell and public screens), `docs/10-sprint-plan.md` (Sprint 3).
+- `src/tournament/public-sections.ts`: the six public pages in navigation order. `src/tournament/public-data.ts`: `loadPublicSnapshot`, one loader per page inside a read-only snapshot transaction. The read loaders accept a transaction for this.
+- `src/tournament/public-matches.ts`: all matches and the latest results, without internal IDs.
+- `GET /api/public/[section]`: the JSON the pages use to update themselves. No login; never add internal IDs.
+- `app/_public/`: the shared frame, `LivePage`, the `usePublicData` hook, and the match list. Each page's `view.tsx` is a client component that renders the current snapshot.
+- During preparation `/matches` shows planned matches and `/groups` the current groups (D-36). `loadGroupPlan` in `src/tournament/group-plan.ts` is used both for this and by `startGroupStage`, so the two always match. `/standings` shows nothing until the start.
 
-- Public pages so far: `/upcoming`, `/standings`, and `/bracket` (with placements). Each is rendered per request and asks visitors to reload. There is no shared public navigation, groups page, or full match list yet.
-- Checks run about every 5 minutes while the page is visible and on return, with manual refresh, last successful check, and a stale-data notice. There is no pause control.
-- Stop periodic checks once stage `finalized` is received. Only `loadPublicBracket` exposes that today.
+## WP-12 scope reference
+
+Sources: `docs/03-functional-requirements.md` (FR-11), `docs/05-open-questions.md` (P2-01, P2-04, P2-05, P2-09), `docs/04-non-functional-requirements.md` (NFR-03, NFR-05, NFR-07), `docs/10-sprint-plan.md` (Sprint 4 and the rehearsal checklist).
+
+- Four resets, each authorized and confirmed. A reset that deletes assignments must take the current-tournament row lock.
+- After a reset, open public pages show the new state on their next check. On a finalized tournament all automatic checks have stopped (D-36), so they see it only with Refresh or a reload.
+- Hosting, domain, and the performance test conditions are still open decisions and need the product owner.
 
 ## Remaining planning items
 
-- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 through WP-10 if that was not done before the merges.
+- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 through WP-11 if that was not done before the merges.
 - Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
 - The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
 
@@ -123,11 +130,11 @@ Sources: `docs/03-functional-requirements.md` (FR-10, FR-12), `docs/11-ui-ux-des
 
 ## Boundaries
 
-- Do not implement resets, public auto-updating, or deployment unless the named work package covers it.
+- Do not implement resets or deployment unless the named work package covers it.
 - Any schema or migration change must be explained first and approved. Preserve the court-assignment court foreign key's `ON DELETE NO ACTION` and `DEFERRABLE INITIALLY DEFERRED` behavior.
 - Never use production data or expose secrets, credentials, or private configuration. Run database checks only against the confirmed development Neon branch. Do not weaken the development-target guard or give CI database credentials.
 - Do not merge, push to `main`, or perform production operations without explicit approval.
 
 ## Starting the next package
 
-Open Claude Code in the repository and enter `/wp 11`.
+Open Claude Code in the repository and enter `/wp 12`.

@@ -11,6 +11,8 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120000,
     env: {
+      // Public pages read the database. An empty value keeps a local .env file from supplying one.
+      DATABASE_URL: "",
       AUTH_SECRET: "",
       AUTH_GITHUB_ID: "",
       AUTH_GITHUB_SECRET: "",

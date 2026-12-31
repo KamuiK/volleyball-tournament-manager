@@ -1,15 +1,16 @@
 import "server-only";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { db } from "@/src/db";
+import { db, type Database } from "@/src/db";
 import { courtAssignments, courts, groups, matches, teams } from "@/src/db/schema";
+import type { Transaction } from "@/src/tournament/setup";
 import { matchStageLabels } from "@/src/tournament/stage-labels";
 
 /** Every court with its active assignment, if any. */
-export async function loadCourtAvailability(tournamentId: string) {
+export async function loadCourtAvailability(tournamentId: string, executor: Database | Transaction = db) {
   const homeTeams = alias(teams, "court_match_home_team");
   const awayTeams = alias(teams, "court_match_away_team");
-  const rows = await db.select({
+  const rows = await executor.select({
     id: courts.id,
     name: courts.name,
     occupied: sql<boolean>`${courtAssignments.id} is not null`.as("occupied"),

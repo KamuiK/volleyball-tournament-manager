@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { db, type Database } from "@/src/db";
 import { courtAssignments, courts, groups, matches, teamGroups, teams, tournaments } from "@/src/db/schema";
-import { generateRoundRobinRounds, interleaveGroupRounds } from "@/src/tournament/pairings";
+import { loadGroupPlan } from "@/src/tournament/group-plan";
 import { normalizeName, validateStartReadiness } from "@/src/tournament/setup-validation";
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -197,22 +197,10 @@ export async function startGroupStage(): Promise<ActionResult> {
     });
     if (issue) return failure(issue.message);
 
-    const groupTeams = await tx.select({
-      id: teams.id,
-      name: teams.name,
-      groupId: teamGroups.groupId,
-      groupLabel: groups.label
-    }).from(teams)
-      .innerJoin(teamGroups, eq(teamGroups.teamId, teams.id))
-      .innerJoin(groups, eq(groups.id, teamGroups.groupId))
-      .where(eq(teams.tournamentId, tournament.id))
-      .orderBy(asc(teams.createdAt), asc(teams.id));
+    const rounds = await loadGroupPlan(tx, tournament.id);
     const groupIds = new Map((await tx.select({ id: groups.id, label: groups.label })
       .from(groups).where(eq(groups.tournamentId, tournament.id)))
       .map((group) => [group.label, group.id] as const));
-    const teamsA = groupTeams.filter((team) => team.groupLabel === "Group A");
-    const teamsB = groupTeams.filter((team) => team.groupLabel === "Group B");
-    const rounds = interleaveGroupRounds(generateRoundRobinRounds(teamsA), generateRoundRobinRounds(teamsB));
 
     const [updated] = await tx.update(tournaments).set({ currentStage: "groups", updatedAt: new Date() })
       .where(and(eq(tournaments.id, tournament.id), eq(tournaments.currentStage, "setup"))).returning({ id: tournaments.id });
