@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --config=playwright.config.missing-auth.ts --grep=\"missing auth configuration\" && playwright test --config=playwright.config.ts --grep-invert=\"missing auth configuration\"",
     "test:e2e:ci": "playwright test --config=playwright.config.missing-auth.ts --grep=\"missing auth configuration\" && playwright test --config=playwright.config.ci.ts --grep-invert=\"missing auth configuration\"",
+    "test:performance": "node tests/performance/public-pages.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"

@@ -47,6 +47,7 @@ npm run typecheck
 npm test
 npm run test:e2e
 npm run test:e2e:ci
+npm run test:performance -- <address>
 npm run format
 ```
 
@@ -59,4 +60,4 @@ npm run format
 
 ## Current status
 
-The current work-package status and next step live in `docs/next-work-package.md`; completion records live in `docs/10-sprint-plan.md`. Read the handoff first. Scoring, standings, knockout progression, public updating, and resets remain in their later work packages.
+The current work-package status and next step live in `docs/next-work-package.md`; completion records live in `docs/10-sprint-plan.md`. Read the handoff first. Deployment steps live in `docs/13-deployment.md`.

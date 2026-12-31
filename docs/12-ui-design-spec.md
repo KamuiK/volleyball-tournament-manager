@@ -160,6 +160,10 @@ Update status: the time of the last successful check, a note on how often the pa
 
 Content: Home shows placements (once finalized), upcoming games, and the latest results. Groups lists teams, with rank and points once there are results. Matches lists every match by round with its result, "Assigned to" and the court, or "No result yet", and filters by group or knockout. During preparation, Matches shows the planned matches and Groups the current groups, each below a one-line note that they can still change (D-36). Assigned matches are never described as being played.
 
+## Screen: Resets (WP-12)
+
+`/organizer/reset`, linked from a Reset section at the end of the setup page. One divided row per reset, smallest first, says what it deletes and keeps, with a secondary button in the danger color (44px high). Confirmation is a modal dialog, because the loss is high: it counts the data that is deleted, says that it cannot be undone, starts on Cancel, and closes with Escape. A failure is shown inside the open dialog. After success the page shows the outcome and stays open.
+
 ## Resolved decisions (2026-12-11)
 
 The product owner decided that the design governs wherever it differs from earlier documents.
@@ -194,7 +198,7 @@ Consequences to handle in a later documentation package: NFR-02 in docs/04 and t
 
 ## Not yet designed
 
-Resets follow the patterns above and the specifications in docs/11. Design them in code from this spec; request a Make visual only if a new pattern is needed.
+Nothing in the approved MVP.
 
 ## Rules for implementation
 
