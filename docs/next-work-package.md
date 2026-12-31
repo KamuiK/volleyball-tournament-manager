@@ -17,7 +17,7 @@ Note: D-30 (14 December 2026) changed qualification to the top two per group wit
 
 ## Remaining steps to launch
 
-1. Run the database-gated tests and the authenticated E2E suite against the development Neon branch. They cover WP-06 Step B through WP-12 and have not been run since WP-06 Step A.
+1. Stop any running `next dev` in this folder, because Next.js 16 allows only one. Then run the database-gated tests and the authenticated E2E suite against the development Neon branch. They cover WP-06 Step B through WP-12 and have not been run since WP-06 Step A.
 2. Merge the WP-12 pull request.
 3. Deploy with `docs/13-deployment.md`, including the performance check.
 4. Complete the rehearsal checklist in `docs/10-sprint-plan.md`.
@@ -115,7 +115,7 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 
 ## Remaining planning items
 
-- Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
+- **Decide before launch:** Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
 
 ## WP-04 carry-forward items
 

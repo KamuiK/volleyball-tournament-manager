@@ -67,6 +67,7 @@ export function ResetView({ summary }: { summary: Summary | null }) {
       </header>
       <div className={styles.content}>
         {done && <div ref={doneRef} tabIndex={-1} className={styles.done}><InlineMessage tone="success">{done}</InlineMessage></div>}
+        {failure && !open && <InlineMessage tone="danger">{failure}</InlineMessage>}
         {summary && <ul className={styles.options} aria-label="Reset options">{resetOptions.map((option) => <li key={option.kind}>
           <div><h2>{option.title}</h2><p><strong>Deletes:</strong> {option.clears}</p><p><strong>Keeps:</strong> {option.keeps}</p></div>
           <Button type="button" className={styles.reset} aria-haspopup="dialog" onClick={() => choose(option.kind)}>{option.action}</Button>
@@ -74,14 +75,18 @@ export function ResetView({ summary }: { summary: Summary | null }) {
         <LinkButton href="/organizer">Tournament setup</LinkButton>
       </div>
     </div>
-    <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="reset-dialog-title" aria-describedby="reset-dialog-copy" onCancel={(event) => { if (pending) event.preventDefault(); }} onClose={() => setKind(null)}>
+    <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="reset-dialog-title" aria-describedby="reset-dialog-copy" onCancel={(event) => { if (pending) event.preventDefault(); }} onClose={() => {
+      setKind(null);
+      // Browsers close on a second Escape even while saving. A failure that arrives later is then shown on the page.
+      if (!pending) setFailure(null);
+    }}>
       {selected && summary && <>
         <h2 id="reset-dialog-title">{selected.action}?</h2>
         <div id="reset-dialog-copy">
           <p>{describeLoss(selected.kind, summary)} It cannot be undone.</p>
           <p><strong>Deletes:</strong> {selected.clears}</p>
           <p><strong>Keeps:</strong> {selected.keeps}</p>
-          <p>Spectators see the change on their next check.</p>
+          <p>{summary.currentStage === "finalized" ? "Spectators with an open page keep seeing the final result until they refresh it." : "Spectators see the change on their next check."}</p>
         </div>
         {failure && <InlineMessage tone="danger">{failure}</InlineMessage>}
         <div className={styles.dialogActions}>

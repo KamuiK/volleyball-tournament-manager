@@ -35,7 +35,7 @@ Before finishing a change:
 5. Run `npm run test:e2e` when UI behavior changes.
 6. Summarize changed files and manual verification steps.
 
-The authenticated E2E suite is local-only: it needs a fixture on the confirmed development Neon branch and refuses to start otherwise. GitHub Actions runs `npm run test:e2e:ci`, which covers only database-free tests. Never give CI database credentials or weaken the development-target guard.
+Stop any running `next dev` in this folder before an E2E run, because Next.js 16 allows only one. The authenticated E2E suite is local-only: it needs a fixture on the confirmed development Neon branch and refuses to start otherwise. GitHub Actions runs `npm run test:e2e:ci`, which covers only database-free tests. Never give CI database credentials or weaken the development-target guard.
 
 ## Commands
 

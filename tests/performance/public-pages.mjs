@@ -48,11 +48,14 @@ async function openPage(path) {
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 1_600_000 / 8, uploadThroughput: 750_000 / 8 });
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.addInitScript(() => {
-      window.contentShown = new Promise((resolve) => {
+      window.contentShown = new Promise((resolve, reject) => {
         const check = () => {
+          if (performance.now() > 20_000) return void reject(new Error("No content within 20 seconds."));
           // The finished page marks its main region as not busy. Its content arrives later in the same response.
           const main = [...document.querySelectorAll("main:not([aria-busy='true'])")].find((element) => element.querySelector("h1") && element.getClientRects().length > 0);
           if (!main) return void requestAnimationFrame(check);
+          // A failed load has the same frame with a message instead of data.
+          if (main.textContent.includes("could not be loaded")) return void reject(new Error("The page showed its error message."));
           requestAnimationFrame(() => resolve(performance.now()));
         };
         check();
@@ -72,13 +75,18 @@ try {
     const refreshes = [];
     // Pages are measured one after another: parallel browsers would slow each other down and distort the result.
     for (let run = 0; run < runs; run++) {
-      const [load, answers] = await Promise.all([openPage(path), Promise.all(Array.from({ length: viewers }, () => refreshOnce(section)))]);
-      loads.push(load);
-      refreshes.push(...answers);
+      let loading = true;
+      const page = openPage(path).catch((error) => {
+        console.error(`${path}: ${error.message.split("\n")[0]}`);
+        return Infinity;
+      }).finally(() => { loading = false; });
+      // Wave after wave, so that the spectators are refreshing for the whole time the page loads.
+      while (loading) refreshes.push(...await Promise.all(Array.from({ length: viewers }, () => refreshOnce(section))));
+      loads.push(await page);
     }
     const median = quantile(loads, 0.5);
     const errors = refreshes.filter(({ ok }) => !ok).length;
-    const passed = median <= targetMs && errors === 0;
+    const passed = median <= targetMs && loads.every(Number.isFinite) && errors === 0;
     failed ||= !passed;
     console.log(`${passed ? "PASS" : "FAIL"} ${path.padEnd(10)} content ${Math.round(median)} ms (slowest ${Math.round(Math.max(...loads))}), ${viewers} refreshes at once: 95% within ${Math.round(quantile(refreshes.map(({ ms }) => ms), 0.95))} ms, ${errors} failed`);
   }

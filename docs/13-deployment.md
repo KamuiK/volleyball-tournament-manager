@@ -16,10 +16,12 @@ Status: hosting decided 2026-12-31 (D-37); production is not deployed yet. This 
 Do the steps in this order. The database must be migrated before the app is opened.
 
 1. **Check the database.** In the Neon console, open the `main` branch and confirm that it holds no data you want to keep. Note its region.
-2. **Migrate it.** Run this in a local shell with the direct (not pooled) connection string of the `main` branch. The leading space keeps the command out of the history of most shells.
+2. **Migrate it.** Run the first line on its own in a local shell and paste the direct (not pooled) connection string of the `main` branch. It is not shown and does not enter the shell history. Then run the other two.
 
    ```bash
-    DATABASE_URL='<direct connection string>' npm run db:migrate
+   read -rs DATABASE_URL && export DATABASE_URL
+   npm run db:migrate
+   unset DATABASE_URL
    ```
 
    Running it a second time must succeed without changes.

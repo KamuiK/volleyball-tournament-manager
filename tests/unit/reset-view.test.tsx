@@ -49,6 +49,19 @@ describe("reset page", () => {
     expect(screen.queryByRole("button", { name: /^Reset/ })).not.toBeInTheDocument();
   });
 
+  it("shows a failure on the page when the dialog was closed while saving", async () => {
+    let finish!: (result: { ok: false; message: string }) => void;
+    reset.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    render(<ResetView summary={summary} />);
+    fireEvent.click(button("Reset teams"));
+    fireEvent.click(dialog().getByRole("button", { name: "Reset teams" }));
+    await dialog().findByRole("button", { name: "Resetting…" });
+    screen.getByRole<HTMLDialogElement>("dialog").close();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    finish({ ok: false, message: "Nothing was reset." });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was reset.");
+  });
+
   it("keeps the dialog open with the reason when the reset fails", async () => {
     reset.mockResolvedValueOnce({ ok: false, message: "Nothing was reset." });
     render(<ResetView summary={summary} />);
