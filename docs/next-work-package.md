@@ -115,7 +115,7 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 
 ## Remaining planning items
 
-- **Decide before launch:** Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
+- None. Court renames after a result stay as implemented (D-38).
 
 ## WP-04 carry-forward items
 
