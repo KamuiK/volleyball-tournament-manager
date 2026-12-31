@@ -387,7 +387,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--co
   .workspace { gap: var(--space-6); padding-block: var(--space-4); }
   .workspace__main { gap: var(--space-6); }
   .section-head { align-items: flex-start; flex-direction: column; }
-  .section-head__copy { width: 100%; }
+  /* The 14rem basis would become a height in the stacked section head. */
+  .section-head__copy { width: 100%; flex-basis: auto; }
   .column-head { display: none; }
   .team-row, .court-row { grid-template-columns: var(--setup-mobile-number-column) minmax(0, 1fr) var(--setup-mobile-action-column); gap: var(--space-2); padding: var(--space-2); }
   .team-row__number, .row-symbol { grid-column: 1; grid-row: 1; }

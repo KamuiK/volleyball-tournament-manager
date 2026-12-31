@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 
 export function UiIcon({ name, size = 18 }: { name: "court" | "lock" | "trash" | "check" | "alert" | "chevron" | "plus" | "spinner" | "logout"; size?: number }) {
@@ -16,7 +16,7 @@ export function UiIcon({ name, size = 18 }: { name: "court" | "lock" | "trash" |
   return <svg aria-hidden="true" className="ui-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>;
 }
 
-export function Button({ variant = "secondary", className = "", children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "tertiary" | "danger" | "small" | "full" }) {
+export function Button({ variant = "secondary", className = "", children, ...props }: ComponentProps<"button"> & { variant?: "primary" | "secondary" | "tertiary" | "danger" | "small" | "full" }) {
   return <button className={`button button--${variant} ${className}`.trim()} {...props}>{children}</button>;
 }
 

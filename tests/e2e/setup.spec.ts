@@ -291,5 +291,45 @@ test("authenticated organizer completes tournament setup at mobile width", async
   await expect(publicPage.getByRole("button", { name: "Refresh" })).toBeVisible();
   await expect(publicPage.getByText(/latest check failed/)).toHaveCount(0);
   await expectNoHorizontalOverflow(publicPage);
+
+  // WP-12: all four resets, smallest first. The last one deletes the test-owned tournament itself.
+  const dialog = page.getByRole("dialog");
+  async function reset(action: string) {
+    await page.goto("/organizer/reset");
+    await page.getByRole("button", { name: action, exact: true }).click();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+    await dialog.getByRole("button", { name: action, exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await page.goto("/organizer");
+  await page.getByRole("link", { name: "Reset options" }).click();
+  await page.getByRole("button", { name: "Reset results", exact: true }).click();
+  await expect(dialog).toContainText("This deletes 23 matches and 23 saved results.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
+
+  await reset("Reset results");
+  await expect(page.getByText("Results were reset. Teams and groups are unchanged.")).toBeVisible();
+  await page.getByRole("link", { name: "Tournament setup" }).click();
+  await expect(page.getByRole("heading", { name: "Ready to start" })).toBeVisible();
+  await expect(page.locator(".court-row")).toHaveCount(1);
+  await publicPage.getByRole("button", { name: "Refresh" }).click();
+  await expect(publicPage.getByText("Preparation", { exact: true })).toBeVisible();
+  await expect(publicPage.getByRole("list", { name: "Knockout matches" })).toHaveCount(0);
+
+  await reset("Reset groups");
+  await page.goto("/organizer");
+  await expect(page.getByText("10 teams unassigned")).toBeVisible();
+  await reset("Reset teams");
+  await page.goto("/organizer");
+  await expect(page.locator(".team-row")).toHaveCount(0);
+  await expect(page.locator(".court-row")).toHaveCount(1);
+  await reset("Reset everything");
+  await expect(page.getByRole("heading", { name: "No current tournament" })).toBeVisible();
+  await publicPage.goto("http://127.0.0.1:3217/");
+  await expect(publicPage.getByRole("heading", { level: 1 })).toBeVisible();
+  await expectNoHorizontalOverflow(publicPage);
   await spectator.close();
 });

@@ -102,8 +102,6 @@
 @media (max-width: 640px) {
   .tabs { padding-inline: var(--space-3); }
   .tabs a { flex: 1; justify-content: center; }
-  /* The shared 14rem basis would become a height once the section head stacks. */
-  .workspace :global(.section-head__copy) { flex-basis: auto; }
 }
 @media (max-width: 420px) {
   .court, .outcome, .actions { grid-column: 1 / -1; }
