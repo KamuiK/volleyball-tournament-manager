@@ -103,14 +103,17 @@ export function SetupForm({ setup }: { setup: Setup }) {
   const readinessBlocked = blockers.length > 0 || !allChangesSaved;
   const started = setup.tournament.currentStage !== "setup";
 
-  useEffect(() => {
+  // Saved values are kept only until the refreshed setup contains them.
+  const [seenSetup, setSeenSetup] = useState(setup);
+  if (setup !== seenSetup) {
+    setSeenSetup(setup);
     const teamNames = new Map(setup.teams.map((team) => [team.id, team.name]));
     setConfirmedTeamNames((current) => Object.fromEntries(Object.entries(current).filter(([id, name]) => teamNames.get(id) !== name)));
     const courtNames = new Map(setup.courts.map((court) => [court.id, court.name]));
     setConfirmedCourtNames((current) => Object.fromEntries(Object.entries(current).filter(([id, name]) => courtNames.get(id) !== name)));
     const groupLabels = new Map(setup.teams.map((team) => [team.id, team.groupLabel ?? ""]));
     setConfirmedGroups((current) => Object.fromEntries(Object.entries(current).filter(([id, label]) => groupLabels.get(id) !== label)));
-  }, [setup.teams, setup.courts]);
+  }
 
   useEffect(() => {
     const request = nameFocusRequestRef.current;
