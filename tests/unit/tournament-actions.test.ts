@@ -7,6 +7,7 @@ vi.mock("@/src/tournament/court-assignments", () => ({ assignMatchToCourt: vi.fn
 vi.mock("@/src/tournament/forfeits", () => ({ saveForfeit: vi.fn() }));
 vi.mock("@/src/tournament/group-results", () => ({ saveGroupResult: vi.fn() }));
 vi.mock("@/src/tournament/knockout", () => ({ finalizeTournament: vi.fn(), saveKnockoutResult: vi.fn(), setThirdPlaceEnabled: vi.fn(), startFinalStage: vi.fn() }));
+vi.mock("@/src/tournament/resets", () => ({ resetTournament: vi.fn() }));
 vi.mock("@/src/tournament/semifinals", () => ({ saveLotOutcome: vi.fn(), startSemifinals: vi.fn() }));
 vi.mock("@/src/tournament/setup", () => ({
   createCurrentTournament: vi.fn(), saveTeamName: vi.fn(), deleteTeam: vi.fn(), assignTeam: vi.fn(), saveCourtName: vi.fn(), deleteCourt: vi.fn(), startGroupStage: vi.fn()
@@ -18,9 +19,10 @@ import * as courtAssignments from "@/src/tournament/court-assignments";
 import { saveForfeit } from "@/src/tournament/forfeits";
 import { saveGroupResult } from "@/src/tournament/group-results";
 import { finalizeTournament, saveKnockoutResult, setThirdPlaceEnabled, startFinalStage } from "@/src/tournament/knockout";
+import { resetTournament } from "@/src/tournament/resets";
 import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import * as setup from "@/src/tournament/setup";
-import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, finalizeTournamentAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, saveForfeitAction, saveGroupResultAction, saveKnockoutResultAction, saveLotOutcomeAction, setThirdPlaceAction, startFinalStageAction, startGroupStageAction, startSemifinalsAction } from "@/app/organizer/actions";
+import { assignMatchToCourtAction, assignTeamAction, createCourtAction, createTeamAction, createTournamentAction, deleteCourtAction, deleteTeamAction, finalizeTournamentAction, moveMatchToCourtAction, removeMatchAssignmentAction, renameCourtAction, renameTeamAction, resetTournamentAction, saveForfeitAction, saveGroupResultAction, saveKnockoutResultAction, saveLotOutcomeAction, setThirdPlaceAction, startFinalStageAction, startGroupStageAction, startSemifinalsAction } from "@/app/organizer/actions";
 
 describe("protected organizer setup actions", () => {
   beforeEach(() => { vi.clearAllMocks(); });
@@ -161,5 +163,27 @@ describe("protected organizer setup actions", () => {
     expect(setThirdPlaceEnabled).toHaveBeenCalledWith(false, false);
     expect(finalizeTournament).toHaveBeenCalledWith(placements);
     expect(revalidatePath).toHaveBeenCalledTimes(3);
+  });
+
+  it("authorizes resets, requires a known kind and a confirmation, and refreshes every page only after success", async () => {
+    const id = "9f4baf18-c03b-44cd-a375-821bdd01e818";
+    vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login?error=AccessDenied"));
+    await expect(resetTournamentAction("everything", id, true)).rejects.toThrow("AccessDenied");
+    expect(await resetTournamentAction("courts" as never, id, true)).toMatchObject({ ok: false });
+    expect(await resetTournamentAction("results", "invalid", true)).toMatchObject({ ok: false });
+    expect(await resetTournamentAction("results", id, false)).toMatchObject({ ok: false, message: expect.stringContaining("cannot be undone") });
+    expect(await resetTournamentAction("results", id, "yes" as never)).toMatchObject({ ok: false });
+    expect(resetTournament).not.toHaveBeenCalled();
+
+    vi.mocked(resetTournament).mockRejectedValueOnce(new Error("connection lost"));
+    expect(await resetTournamentAction("results", id, true)).toMatchObject({ ok: false });
+    expect(revalidatePath).not.toHaveBeenCalled();
+    vi.mocked(resetTournament).mockResolvedValue({ ok: true });
+    for (const kind of ["results", "groups", "teams", "everything"] as const) {
+      expect(await resetTournamentAction(kind, id, true)).toEqual({ ok: true });
+      expect(resetTournament).toHaveBeenLastCalledWith(kind, id);
+    }
+    expect(revalidatePath).toHaveBeenCalledTimes(4);
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 });

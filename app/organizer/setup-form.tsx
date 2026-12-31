@@ -12,7 +12,7 @@ import {
   renameTeamAction,
   startGroupStageAction
 } from "@/app/organizer/actions";
-import { Badge, Button, FormField, IconButton, InlineConfirm, InlineMessage, ReadinessPanel, RowState, UiIcon } from "@/app/organizer/setup-ui";
+import { Badge, Button, FormField, IconButton, InlineConfirm, InlineMessage, LinkButton, ReadinessPanel, RowState, UiIcon } from "@/app/organizer/setup-ui";
 import { stageLabels } from "@/src/tournament/stage-labels";
 import type { loadSetup } from "@/src/tournament/setup";
 import { getStartReadinessBlockers } from "@/src/tournament/setup-validation";
@@ -103,14 +103,17 @@ export function SetupForm({ setup }: { setup: Setup }) {
   const readinessBlocked = blockers.length > 0 || !allChangesSaved;
   const started = setup.tournament.currentStage !== "setup";
 
-  useEffect(() => {
+  // Saved values are kept only until the refreshed setup contains them.
+  const [seenSetup, setSeenSetup] = useState(setup);
+  if (setup !== seenSetup) {
+    setSeenSetup(setup);
     const teamNames = new Map(setup.teams.map((team) => [team.id, team.name]));
     setConfirmedTeamNames((current) => Object.fromEntries(Object.entries(current).filter(([id, name]) => teamNames.get(id) !== name)));
     const courtNames = new Map(setup.courts.map((court) => [court.id, court.name]));
     setConfirmedCourtNames((current) => Object.fromEntries(Object.entries(current).filter(([id, name]) => courtNames.get(id) !== name)));
     const groupLabels = new Map(setup.teams.map((team) => [team.id, team.groupLabel ?? ""]));
     setConfirmedGroups((current) => Object.fromEntries(Object.entries(current).filter(([id, label]) => groupLabels.get(id) !== label)));
-  }, [setup.teams, setup.courts]);
+  }
 
   useEffect(() => {
     const request = nameFocusRequestRef.current;
@@ -414,6 +417,11 @@ export function SetupForm({ setup }: { setup: Setup }) {
               <FormField id="new-court" label="New court name"><input id="new-court" name="name" placeholder="Court name" value={newCourtDraft} onChange={(event) => { setNewCourtDraft(event.target.value); if (feedback["create-court"]?.state !== "saving") clearFeedback("create-court"); }} maxLength={160} disabled={writesBlocked || busyEntities.has("create-court")} aria-invalid={feedback["create-court"]?.state === "error" && feedback["create-court"]?.field === "courtName"} aria-describedby={feedback["create-court"]?.state === "error" ? feedbackId("create-court") : undefined} /><FeedbackMessage feedback={feedback["create-court"]?.field === "courtName" ? feedback["create-court"] : undefined} id={feedbackId("create-court")} /></FormField>
               <Button variant="primary" disabled={writesBlocked || busyEntities.has("create-court")}><UiIcon name="plus" />{busyEntities.has("create-court") ? "Saving…" : "Add court"}</Button>
             </form>
+          </section>
+
+          <section className="plain-section" aria-labelledby="reset-heading">
+            <div className="section-head"><div className="section-head__copy"><h2 id="reset-heading">Reset</h2><p>Clear results, groups, teams, or everything. You choose and confirm on the next page.</p></div></div>
+            <LinkButton href="/organizer/reset">Reset options</LinkButton>
           </section>
         </div>
 

@@ -35,7 +35,7 @@ Before finishing a change:
 5. Run `npm run test:e2e` when UI behavior changes.
 6. Summarize changed files and manual verification steps.
 
-The authenticated E2E suite is local-only: it needs a fixture on the confirmed development Neon branch and refuses to start otherwise. GitHub Actions runs `npm run test:e2e:ci`, which covers only database-free tests. Never give CI database credentials or weaken the development-target guard.
+Stop any running `next dev` in this folder before an E2E run, because Next.js 16 allows only one. The authenticated E2E suite is local-only: it needs a fixture on the confirmed development Neon branch and refuses to start otherwise. GitHub Actions runs `npm run test:e2e:ci`, which covers only database-free tests. Never give CI database credentials or weaken the development-target guard.
 
 ## Commands
 
@@ -47,6 +47,7 @@ npm run typecheck
 npm test
 npm run test:e2e
 npm run test:e2e:ci
+npm run test:performance -- <address>
 npm run format
 ```
 
@@ -59,4 +60,4 @@ npm run format
 
 ## Current status
 
-The current work-package status and next step live in `docs/next-work-package.md`; completion records live in `docs/10-sprint-plan.md`. Read the handoff first. Scoring, standings, knockout progression, public updating, and resets remain in their later work packages.
+The current work-package status and next step live in `docs/next-work-package.md`; completion records live in `docs/10-sprint-plan.md`. Read the handoff first. Deployment steps live in `docs/13-deployment.md`.

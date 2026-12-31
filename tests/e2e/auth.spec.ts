@@ -23,7 +23,7 @@ test("configured but anonymous organizer access is sent to login", async ({ page
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create tournament" })).toHaveCount(0);
 
-  for (const path of ["/organizer/matches", "/organizer/matches?stage=knockout", "/organizer/group-matches", "/organizer/knockout"]) {
+  for (const path of ["/organizer/matches", "/organizer/matches?stage=knockout", "/organizer/group-matches", "/organizer/knockout", "/organizer/reset"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login\?callbackUrl=/);
   }

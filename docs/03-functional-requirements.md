@@ -4,7 +4,7 @@ Status: Approved MVP baseline | 2026-11-05; qualification format updated 2026-12
 
 ## FR-01 — Current tournament and setup
 Expose one current tournament only. No tournament picker, history interface, or multi-active management. Support 10–12 team names and two groups (5+5, 5+6, 6+6). Require every team to have one group, valid group sizes, and at least one named court before explicit Start group stage.
-Courts require nonempty distinguishable names. Delete unused courts; block deletion with an active assignment. Preserve recorded court names on completed matches.
+Courts require nonempty distinguishable names. Delete unused courts; block deletion with an active assignment. Completed matches keep their court; if that court is renamed, they show the new name (D-38).
 Do not expose ordinary edits that invalidate already-created results or participants; resets are the supported restart mechanism. Exact setup-edit boundaries are finalized in Phase 2 without weakening stage locks.
 
 ## FR-02 — Pairings and ordering

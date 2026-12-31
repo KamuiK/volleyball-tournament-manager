@@ -7,6 +7,8 @@ import { saveForfeit } from "@/src/tournament/forfeits";
 import { saveGroupResult } from "@/src/tournament/group-results";
 import { finalizeTournament, saveKnockoutResult, setThirdPlaceEnabled, startFinalStage } from "@/src/tournament/knockout";
 import type { ConfirmedPlacement } from "@/src/tournament/placements";
+import { isResetKind, type ResetKind } from "@/src/tournament/reset-options";
+import { resetTournament } from "@/src/tournament/resets";
 import { saveLotOutcome, startSemifinals } from "@/src/tournament/semifinals";
 import { assignTeam, createCurrentTournament, deleteCourt, deleteTeam, saveCourtName, saveTeamName, startGroupStage, type ActionResult } from "@/src/tournament/setup";
 
@@ -116,4 +118,15 @@ export async function finalizeTournamentAction(confirmed: ConfirmedPlacement[]):
     return { ok: false, message: "Confirm the placements before finalizing the tournament." };
   }
   return saveMatchChange(() => finalizeTournament(confirmed));
+}
+
+/** `tournamentId` is the tournament the organizer saw when confirming. */
+export async function resetTournamentAction(kind: ResetKind, tournamentId: string, confirmed: boolean): Promise<ActionResult> {
+  await requireOrganizer();
+  if (!isResetKind(kind) || !validIds(tournamentId)) return { ok: false, message: "Choose what to reset." };
+  if (confirmed !== true) return { ok: false, message: "Confirm the reset. It cannot be undone." };
+  const result = await save(() => resetTournament(kind, tournamentId));
+  // Every page can show data that no longer exists.
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
 }

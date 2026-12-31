@@ -1,6 +1,6 @@
-# Volleyball Tournament Manager — WP-12 handoff
+# Volleyball Tournament Manager — launch handoff
 
-Last updated: 30 December 2026 (WP-11 implemented, PR open)
+Last updated: 31 December 2026 (WP-12 implemented, PR open)
 
 ## Purpose
 
@@ -11,9 +11,16 @@ Note: D-30 (14 December 2026) changed qualification to the top two per group wit
 ## Current status
 
 - Phase 1 MVP scope, Phase 2 architecture, and Phase 3 work-package breakdown: approved.
-- WP-01 through WP-10: complete. WP-10 was merged on 30 December 2026 through pull request #8 (merge commit 5e88523). Details: `docs/10-sprint-plan.md`.
-- WP-11 — Public pages and automatic updates: implemented on branch `wp-11-public-pages`, PR open. Complete once merged.
-- WP-12 — Resets, quality checks, and deployment: next, not started. It depends on WP-11 being merged to `main`.
+- WP-01 through WP-11: complete. WP-11 was merged on 31 December 2026 through pull request #9 (merge commit 6a42b6d). Details: `docs/10-sprint-plan.md`.
+- WP-12 — Resets, quality checks, and deployment: implemented on branch `wp-12-resets-deployment`, PR open. Complete once merged and deployed.
+- No further work package is planned.
+
+## Remaining steps to launch
+
+1. Stop any running `next dev` in this folder, because Next.js 16 allows only one. Then run the database-gated tests and the authenticated E2E suite against the development Neon branch. They cover WP-06 Step B through WP-12 and have not been run since WP-06 Step A.
+2. Merge the WP-12 pull request.
+3. Deploy with `docs/13-deployment.md`, including the performance check.
+4. Complete the rehearsal checklist in `docs/10-sprint-plan.md`.
 
 Verify the current branch, commit, working-tree state, and `origin/main` before proceeding.
 
@@ -100,19 +107,15 @@ Verify the current branch, commit, working-tree state, and `origin/main` before 
 - `app/_public/`: the shared frame, `LivePage`, the `usePublicData` hook, and the match list. Each page's `view.tsx` is a client component that renders the current snapshot.
 - During preparation `/matches` shows planned matches and `/groups` the current groups (D-36). `loadGroupPlan` in `src/tournament/group-plan.ts` is used both for this and by `startGroupStage`, so the two always match. `/standings` shows nothing until the start.
 
-## WP-12 scope reference
+## What WP-12 delivered
 
-Sources: `docs/03-functional-requirements.md` (FR-11), `docs/05-open-questions.md` (P2-01, P2-04, P2-05, P2-09), `docs/04-non-functional-requirements.md` (NFR-03, NFR-05, NFR-07), `docs/10-sprint-plan.md` (Sprint 4 and the rehearsal checklist).
-
-- Four resets, each authorized and confirmed. A reset that deletes assignments must take the current-tournament row lock.
+- `src/tournament/reset-options.ts` (the four resets and their wording, shared) and `src/tournament/resets.ts` (`loadResetSummary`, `resetTournament`). `app/organizer/reset/`: the page and its confirmation dialog.
 - After a reset, open public pages show the new state on their next check. On a finalized tournament all automatic checks have stopped (D-36), so they see it only with Refresh or a reload.
-- Hosting, domain, and the performance test conditions are still open decisions and need the product owner.
+- Next.js 16 and Vitest 5. `tests/performance/public-pages.mjs` tests the NFR-03 target. `docs/13-deployment.md` is the runbook.
 
 ## Remaining planning items
 
-- Run the database-gated tests and the authenticated E2E suite for WP-06 Step B and WP-07 through WP-11 if that was not done before the merges.
-- Renaming a court after a result is saved also changes the court shown on that completed match, because the name is read from `courts`. FR-01 says recorded court names are preserved. Decide between blocking the rename once a court has match history (no schema change) and storing the name with the assignment (schema change).
-- The setup page has a large blank gap under section headings at 640px and below (shared `.section-head__copy` flex basis). Fix it in a package that touches setup.
+- None. Court renames after a result stay as implemented (D-38).
 
 ## WP-04 carry-forward items
 
@@ -124,17 +127,16 @@ Sources: `docs/03-functional-requirements.md` (FR-11), `docs/05-open-questions.m
 - GitHub OAuth is not exercised by automated tests; E2E uses a signed test session that still passes the normal organizer authorization check.
 - Authenticated E2E runs only locally against the confirmed development Neon branch and refuses to run while a current tournament exists.
 - Database-gated tests run only locally against the confirmed development target; CI has no database credentials.
-- No reset exists until WP-12; development test data must be removed manually and only with explicit approval.
+- Development test data left by an aborted run must be removed manually and only with explicit approval.
 - The WP-05 record does not itemize manual test coverage or final test counts after the CI split.
 - No WCAG conformance claim is made.
 
 ## Boundaries
 
-- Do not implement resets or deployment unless the named work package covers it.
 - Any schema or migration change must be explained first and approved. Preserve the court-assignment court foreign key's `ON DELETE NO ACTION` and `DEFERRABLE INITIALLY DEFERRED` behavior.
 - Never use production data or expose secrets, credentials, or private configuration. Run database checks only against the confirmed development Neon branch. Do not weaken the development-target guard or give CI database credentials.
 - Do not merge, push to `main`, or perform production operations without explicit approval.
 
-## Starting the next package
+## Starting further work
 
-Open Claude Code in the repository and enter `/wp 12`.
+New work needs a new work package named by the product owner (D-32).

@@ -91,6 +91,8 @@ The initial dependency installation reported 11 npm audit findings: 8 moderate, 
 
 `npm audit fix --force` was intentionally not run during WP-01 because it would require breaking upgrades to Next.js 16 and Vitest 5.
 
+Done in WP-12 on 31 December 2026 (D-37); see the record in `docs/10-sprint-plan.md`. The original plan was:
+
 Before public deployment in WP-12, perform a dedicated dependency-security upgrade and verify:
 
 ```bash
@@ -121,3 +123,4 @@ WP-06 — Court assignment and public upcoming games — is in progress; Step B 
 - Sprint plan: docs/10-sprint-plan.md
 - UI/UX design foundation: docs/11-ui-ux-design-foundation.md
 - UI design specification: docs/12-ui-design-spec.md
+- Deployment runbook: docs/13-deployment.md

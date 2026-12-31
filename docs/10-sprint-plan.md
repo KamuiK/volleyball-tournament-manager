@@ -144,8 +144,8 @@ Demo: “The app is deployed and ready for tournament day.”
 | WP-08 | Tie resolution, stage transitions, and locking | L | WP-07; uses WP-02A patterns | Complete; 30 December 2026 (PR #6, merge commit afd79e0) |
 | WP-09 | Knockout bracket, results, and progression | L | WP-08; uses WP-02A patterns | Complete; 30 December 2026 (PR #7, merge commit ff2365d) |
 | WP-10 | Third place, forfeits, and placements | M | WP-09; uses WP-02A patterns | Complete; 30 December 2026 (PR #8, merge commit 5e88523) |
-| WP-11 | Public pages and automatic updates | M | WP-06; full value after WP-10; uses WP-02A patterns | Implemented 30 December 2026, PR open |
-| WP-12 | Resets, quality checks, and deployment | M | WP-10, WP-11 | Not started |
+| WP-11 | Public pages and automatic updates | M | WP-06; full value after WP-10; uses WP-02A patterns | Complete; 31 December 2026 (PR #9, merge commit 6a42b6d) |
+| WP-12 | Resets, quality checks, and deployment | M | WP-10, WP-11 | Implemented 31 December 2026, PR open; production not deployed |
 
 ### WP-02A definition of done
 
@@ -305,9 +305,9 @@ Implemented on 30 December 2026 on branch `wp-10-third-place-forfeits` and merge
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with in-memory data from 320 to 1300px, and at 200% text size at 320 and 640px.
 - Not verified: the database-gated tests (including the new `third-place.database.test.ts`) and the authenticated E2E suite (extended through finalizing) were not run, because the development database variables were not set.
 
-### WP-11 record (implemented, PR open)
+### WP-11 completion record
 
-Implemented on 30 December 2026 on branch `wp-11-public-pages`. Not complete until merged.
+Implemented on 30 December 2026 on branch `wp-11-public-pages` and merged on 31 December 2026 through pull request #9 (merge commit 6a42b6d).
 
 - Pages: Home (`/`), `/groups`, and `/matches` are new or rebuilt; `/upcoming`, `/standings`, and `/bracket` keep their content. All six share one read-only frame with the tournament name, stage, and navigation (`app/_public/`).
 - Updates: `usePublicData` in `app/_public/use-public-data.ts` checks about every 5 minutes while the page is visible and once on return, and stops all automatic checks once the tournament is finalized. Every page has Refresh, the time of the last successful check, and an outdated-data notice after a failed check. Data is replaced in place, so scroll, focus, and the match filter stay.
@@ -319,6 +319,20 @@ Implemented on 30 December 2026 on branch `wp-11-public-pages`. Not complete unt
 - No schema, migration, or dependency change.
 - Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. Layout was checked in a browser with made-up data at 320, 640, and 1280px, and at 200% text size at 320 and 640px.
 - Not verified: the database-gated tests (`knockout.database.test.ts` now also reads the public snapshots) and the authenticated E2E suite (extended to visit every public page after finalizing) were not run, because the development database variables were not set. The public loaders have therefore not run against a real database yet.
+
+### WP-12 record (implemented, PR open)
+
+Implemented on 31 December 2026 on branch `wp-12-resets-deployment`. Not complete until merged and deployed.
+
+- Resets: `resetTournament` in `src/tournament/resets.ts` performs the four FR-11 resets in any stage, each in one transaction under the current-tournament row lock. It refuses when the current tournament is not the one the organizer confirmed. Results, Groups, and Teams return to preparation; Everything deletes the tournament.
+- Organizer: `/organizer/reset`, linked from the setup page, with a confirmation dialog that counts what is lost and starts on Cancel.
+- Dependencies (D-37): Next.js 16, Vitest 5, jsdom 31, the React plugin 6, and the matching ESLint configuration. `npm audit` went from 21 findings to 4 moderate ones, all in `drizzle-kit`, a development tool; none affect production packages. `@eslint/eslintrc` is no longer needed and was removed. Node.js 22.22.2 or later is required.
+- Next.js 16 adds its own instructions to `AGENTS.md`; this is turned off in `next.config.ts`.
+- Deployment: `docs/13-deployment.md`. Performance: `npm run test:performance -- <address>`.
+- Layout fixes: the gap under setup headings at 640px and below, and the cut-off stage badge at 320px with 200% text.
+- No schema or migration change, and no new dependency.
+- Verified: lint, typecheck, unit tests, build, and the database-free E2E suite. The setup, reset, and public pages (except upcoming games) were checked in a browser with made-up data at 320, 640, and 1280px, and at 200% text size at 320 and 640px. The performance check passed on a local production build with made-up 12-team data and a simulated database delay; this does not replace the check against production.
+- Not verified: the database-gated tests (including the new `resets.database.test.ts`) and the authenticated E2E suite (extended with all four resets) were not run, because the development database variables were not set. The production deployment, its performance, and the rehearsal are still open.
 
 ## Rehearsal checklist
 
@@ -338,4 +352,4 @@ After each package, record completion date, actual effort, tests/manual verifica
 
 ## Next action
 
-WP-01 through WP-10 are complete. WP-11 is implemented with its pull request open. Next after the merge: WP-12 — Resets, quality checks, and deployment. It starts when the product owner names it (D-32).
+WP-01 through WP-11 are complete. WP-12 is implemented with its pull request open. Next: run the database-backed tests, merge, deploy with `docs/13-deployment.md`, and complete the rehearsal checklist.
