@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutOrganizer } from "@/app/login/actions";
 import { Badge, IconButton, LinkButton, UiIcon } from "@/app/organizer/setup-ui";
+import { TestHelpers } from "@/app/organizer/test-helpers";
 import type { loadCourtAvailability } from "@/src/tournament/court-availability";
-import { stageLabels } from "@/src/tournament/stage-labels";
+import { openMatchStages, stageLabels } from "@/src/tournament/stage-labels";
 import { CourtsPanel } from "./courts-panel";
 import styles from "./matches.module.css";
 
@@ -43,7 +44,10 @@ export function MatchesShell({ tab, tournament, courts, description, rulesTitle,
         {tabs.map(({ stage, label }) => <Link key={stage} href={`/organizer/matches?stage=${stage}`} aria-current={stage === tab ? "page" : undefined}>{label}</Link>)}
       </nav>
       <div className={`workspace ${styles.workspace}`}>
-        <div className="workspace__main">{children}</div>
+        <div className="workspace__main">
+          {TestHelpers && openMatchStages[tournament.currentStage].length > 0 && <TestHelpers kind="results" />}
+          {children}
+        </div>
         <aside className={styles.sidePanel}>
           {started && <CourtsPanel courts={courts} />}
           <section className={styles.panelSection} aria-labelledby="rules-heading"><h2 id="rules-heading">{rulesTitle}</h2>
