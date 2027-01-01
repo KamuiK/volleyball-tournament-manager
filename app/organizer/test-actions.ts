@@ -5,10 +5,10 @@ import { requireOrganizer } from "@/src/auth/authorization";
 import type { ActionResult } from "@/src/tournament/setup";
 import { fillOpenResults, fillSetup } from "@/src/tournament/test-data";
 
-/** Works only under `next dev`. Production builds do not include the buttons, and this refuses in any case. */
+/** Works only where the test helpers are shown (see test-helpers.tsx), and refuses everywhere else. */
 async function runHelper(helper: () => Promise<ActionResult>): Promise<ActionResult> {
   await requireOrganizer();
-  if (process.env.NODE_ENV !== "development") return { ok: false, message: "Test helpers are available only in development." };
+  if (!(process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_TEST_HELPERS === "true")) return { ok: false, message: "Test helpers are not available on this site." };
   try {
     const result = await helper();
     if (result.ok) revalidatePath("/", "layout");

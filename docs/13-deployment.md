@@ -54,6 +54,20 @@ Do the steps in this order. The database must be migrated before the app is open
 
 NFR-03 is tested under the conditions of D-37: Chromium at 390px, a processor slowed down four times, 1.6 Mbit/s with 150 ms latency, 12 teams, and 50 spectators refreshing at once. The script opens each public page three times and compares the median with the 3-second target. It takes about a minute and fails without 12-team data. Neon may pause an idle database, so the first request after a break can be slower; open a public page shortly before the event starts.
 
+## Test site
+
+A second Vercel project lets other people try the app with the test helper buttons (D-39). It shares no database or secrets with production.
+
+1. In Neon, create a branch `staging` from `main`. It copies the tables and any data in `main`. Do not use the development branch: the automated tests need it.
+2. Import the same repository into Vercel again under another name and deploy it once to get its address.
+3. Create another GitHub OAuth App with that address.
+4. Add the five variables from "First deployment" for **Production** in the test project, with its own values: the pooled string of `staging`, a new `AUTH_SECRET`, the new OAuth App, and the testers' GitHub usernames.
+5. Add `NEXT_PUBLIC_TEST_HELPERS` with the value `true`, not marked as sensitive. **Never add it to the production project.**
+6. Redeploy. The setting is read during the build, so every change to it needs a new deployment.
+7. Sign in on the test site and add a team. Check that it does **not** appear on the production site, then share the address.
+
+All testers share one tournament and can overwrite or reset each other's data. Like production, the test site deploys `main` after each merge; a new migration must also be run against `staging`.
+
 ## Updates and problems
 
 - **Update:** merge to `main`. If a merge contains a new migration, run step 2 before merging.

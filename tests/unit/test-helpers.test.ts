@@ -23,15 +23,26 @@ it("creates only valid random scores", () => {
 });
 
 describe("test helper actions", () => {
-  it("write nothing outside development, even for an organizer", async () => {
+  it("write nothing on a normal production build, even for an organizer", async () => {
     expect(TestHelpers).toBeNull();
-    for (const environment of ["production", "test"]) {
+    for (const [environment, setting] of [["production", ""], ["production", "false"], ["test", ""]]) {
       vi.stubEnv("NODE_ENV", environment);
+      vi.stubEnv("NEXT_PUBLIC_TEST_HELPERS", setting);
       expect(await fillSetupAction(12)).toMatchObject({ ok: false });
       expect(await fillOpenResultsAction()).toMatchObject({ ok: false });
     }
     expect(fillSetup).not.toHaveBeenCalled();
     expect(fillOpenResults).not.toHaveBeenCalled();
+  });
+
+  it("work on a test site, but only for an organizer", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_TEST_HELPERS", "true");
+    vi.mocked(requireOrganizer).mockRejectedValueOnce(new Error("redirect:/login"));
+    await expect(fillSetupAction(12)).rejects.toThrow("redirect:/login");
+    expect(fillSetup).not.toHaveBeenCalled();
+    vi.mocked(fillSetup).mockResolvedValue({ ok: true });
+    expect(await fillSetupAction(12)).toEqual({ ok: true });
   });
 
   it("require an organizer and a supported team count in development", async () => {

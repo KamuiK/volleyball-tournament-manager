@@ -137,7 +137,7 @@ export function ResultForm({ matchId, homeTeamName, awayTeamName, savedSets, sav
           </div>;
         })}
       </div>
-      {process.env.NODE_ENV === "development" && !confirming && <div><Button type="button" disabled={pending || !open} onClick={fillRandomScore}>Random test score</Button></div>}
+      {(process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_TEST_HELPERS === "true") && !confirming && <div><Button type="button" disabled={pending || !open} onClick={fillRandomScore}>Random test score</Button></div>}
       {!open && <InlineMessage tone="locked">The {knockout ? "stage of this match" : "group stage"} is closed, so this result can no longer be saved.</InlineMessage>}
       {failure && <InlineMessage tone="danger">{failure}</InlineMessage>}
       {!confirming && <div className={styles.formActions}>
