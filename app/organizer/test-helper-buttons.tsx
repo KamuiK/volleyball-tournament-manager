@@ -22,7 +22,7 @@ export default function TestHelperButtons({ kind }: { kind: keyof typeof helpers
   const [failure, setFailure] = useState<string | null>(null);
   const { pending, save } = useSave("Could not confirm that the test data was saved. Reload before trying again.", () => {}, setFailure);
   return <section className={styles.helpers} aria-label="Test helpers">
-    <p><strong>Test helpers (development only)</strong> {helpers[kind].text}</p>
+    <p><strong>Test helpers (not on the real site)</strong> {helpers[kind].text}</p>
     <div>{helpers[kind].buttons.map(({ label, action }) => <Button key={label} type="button" disabled={pending} onClick={() => save(action)}>{label}</Button>)}</div>
     {pending && <p role="status">Saving…</p>}
     {failure && <InlineMessage tone="danger">{failure}</InlineMessage>}

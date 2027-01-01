@@ -53,7 +53,7 @@ npm run format
 
 ## Testing
 
-- `next dev` shows test helpers for organizers (`app/organizer/test-helpers.tsx`): fill teams and courts, and fill results. They write to the database in `DATABASE_URL` and are not part of production builds.
+- `next dev` shows test helpers for organizers (`app/organizer/test-helpers.tsx`): fill teams and courts, and fill results. They write to the database in `DATABASE_URL` and are not part of production builds. Only a separate test site sets `NEXT_PUBLIC_TEST_HELPERS=true` to include them (D-39); never set it for production.
 - Use Vitest for business logic and component-level smoke tests.
 - Use Playwright for user-visible E2E smoke tests.
 - Add tests for scoring, ranking, qualification, locking, authorization, assignment conflicts, and reset behavior as those features are implemented.
